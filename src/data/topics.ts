@@ -702,7 +702,110 @@ export const TOPIC_HUBS: Record<string, TopicHub> = {
         ],
       },
     ],
-    relatedTopicSlugs: ["stack", "queue", "cpp", "mathematics"],
+    relatedTopicSlugs: ["trees-graphs", "stack", "queue", "cpp", "mathematics"],
+  },
+
+  "trees-graphs": {
+    slug: "trees-graphs",
+    name: "Trees & Graphs",
+    title: "Trees, BSTs & Graph Traversal in C++",
+    description:
+      "Binary trees, binary search trees, DFS and BFS in C++: concepts, interactive traversals, interview questions and university exam preparation.",
+    intro:
+      "Trees and graphs are where data structures stop being linear. This series starts with tree vocabulary and the four traversals, adds the binary search tree's ordering rule, drills the interview and university exam questions built on both, and ends with depth-first and breadth-first search on general graphs. Every article uses the same example structures, tested C++ code and step-by-step diagrams.",
+    learningPath: [
+      {
+        step: 1,
+        title: "Trees, Binary Trees & Traversals",
+        description:
+          "Terminology, full vs complete vs perfect trees, building a tree, and inorder, preorder, postorder and level order.",
+        postSlug: "tree-binary-tree-traversals",
+        level: "Beginner",
+      },
+      {
+        step: 2,
+        title: "Binary Search Tree (BST)",
+        description:
+          "The BST property, search, insertion, the three deletion cases, successor, validation and balance.",
+        postSlug: "binary-search-tree-bst",
+        level: "Beginner",
+      },
+      {
+        step: 3,
+        title: "Tree Interview Questions",
+        description:
+          "Height, diameter, LCA, symmetric and balanced checks, building from traversals, serialization.",
+        postSlug: "tree-interview-questions",
+        level: "Intermediate",
+      },
+      {
+        step: 4,
+        title: "BST Interview Questions",
+        description:
+          "Kth smallest, LCA in a BST, floor and ceil, recover a BST, BST to linked list, largest BST subtree.",
+        postSlug: "bst-interview-questions",
+        level: "Intermediate",
+      },
+      {
+        step: 5,
+        title: "Tree Questions for University Exams",
+        description:
+          "Written, lab and viva practice for CSE students in Bangladesh: traversals, reconstruction, iterative algorithms.",
+        postSlug: "tree-questions-university-exams-bangladesh",
+        level: "Beginner to Intermediate",
+      },
+      {
+        step: 6,
+        title: "BST Questions for University Exams",
+        description:
+          "BST construction from a sequence, deletion traces, pseudocode, worst case and viva answers.",
+        postSlug: "bst-questions-university-exams-bangladesh",
+        level: "Beginner to Intermediate",
+      },
+      {
+        step: 7,
+        title: "What Are DFS and BFS?",
+        description:
+          "A visual beginner's guide to graphs, stacks, queues and the two basic graph traversals.",
+        postSlug: "what-is-dfs-and-bfs",
+        level: "Beginner",
+      },
+      {
+        step: 8,
+        title: "DFS vs BFS",
+        description:
+          "Side-by-side comparison with shortest paths, cycle detection, connected components and interview questions.",
+        postSlug: "dfs-vs-bfs",
+        level: "Intermediate",
+      },
+    ],
+    groups: [
+      {
+        name: "1. Trees & Binary Search Trees",
+        description: "Core concepts and C++ implementations.",
+        postSlugs: ["tree-binary-tree-traversals", "binary-search-tree-bst"],
+      },
+      {
+        name: "2. Interview Preparation",
+        description:
+          "The most common coding interview questions with tested C++.",
+        postSlugs: ["tree-interview-questions", "bst-interview-questions"],
+      },
+      {
+        name: "3. University Exam Preparation (Bangladesh)",
+        description: "Written, lab and viva questions with model answers.",
+        postSlugs: [
+          "tree-questions-university-exams-bangladesh",
+          "bst-questions-university-exams-bangladesh",
+        ],
+      },
+      {
+        name: "4. Graph Traversal: DFS & BFS",
+        description: "From first principles to a complete comparison.",
+        postSlugs: ["what-is-dfs-and-bfs", "dfs-vs-bfs"],
+      },
+    ],
+    relatedTopicSlugs: ["dsa", "stack", "queue", "cpp"],
   },
 
   mathematics: {

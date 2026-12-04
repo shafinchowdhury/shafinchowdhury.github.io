@@ -282,7 +282,7 @@ Output: [[3], [9, 20], [15, 7]]
 
 ### 2. Why a Queue Is Useful Here
 
-While Depth-First Search (DFS) plunges down one branch using a Stack or recursion, **Breadth-First Search (BFS)** visits nodes in strict order of their distance (depth) from the root.
+While Depth-First Search (DFS) plunges down one branch using a Stack or recursion, **Breadth-First Search (BFS)** ([DFS vs BFS compared](/posts/dfs-vs-bfs/)) visits nodes in strict order of their distance (depth) from the root.
 
 When we visit a node at Level $d$ and push its left and right children (Level $d + 1$) into a **FIFO Queue**, all nodes at Level $d$ were enqueued earlier than any node at Level $d + 1$—so the Queue automatically processes the entire Level $d$ before touching Level $d + 1$!
 
