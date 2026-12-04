@@ -31,7 +31,7 @@ Binary search tree (BST) questions in Data Structures exams mostly follow one sc
 
 ## Part 1: Definitions
 
-### Define a binary search tree
+### Q1. Define a binary search tree
 
 **Model answer.** A **Binary Search Tree (BST)** is a type of binary tree data structure in which each node contains a unique key and satisfies a specific ordering property:
 
@@ -42,7 +42,7 @@ This structure enables efficient operations for searching, insertion, and deleti
 
 An empty tree is also a BST.
 
-### State the properties of a BST
+### Q2. State the properties of a BST
 
 1. Inorder traversal visits the keys in **ascending** order.
 2. The **minimum** key is the leftmost node; the **maximum** is the rightmost node.
@@ -50,7 +50,7 @@ An empty tree is also a BST.
 4. A new key is always inserted as a **leaf**.
 5. The shape depends on the **insertion order**: the same keys can give a balanced tree (height about $\log_2 n$) or a chain (height $n - 1$).
 
-### Differentiate BST and binary tree
+### Q3. Differentiate BST and binary tree
 
 | Basis | Binary tree | Binary search tree |
 | --- | --- | --- |
@@ -68,7 +68,7 @@ Every BST is a binary tree, but a binary tree is a BST only if the ordering hold
 
 ## Part 2: Construct a BST From a Given Sequence
 
-> **Q. Construct a binary search tree by inserting the following keys in the given order: 45, 15, 79, 90, 10, 55, 12, 20, 50.**
+> **Q4. Construct a binary search tree by inserting the following keys in the given order: 45, 15, 79, 90, 10, 55, 12, 20, 50.**
 
 Insert each key by comparing from the root: go **left if smaller, right if larger**, and attach it where you reach an empty position.
 
@@ -121,14 +121,14 @@ If your inorder is not sorted, you placed a key incorrectly. Re-check that key's
 
 ### Search for a given value
 
-> **Q. Show the steps to search for 50 and for 25.**
+> **Q5. Show the steps to search for 50 and for 25.**
 
 - **Search 50:** 50 > 45 → go right to 79; 50 < 79 → go left to 55; 50 < 55 → go left to 50; **found** (4 comparisons).
 - **Search 25:** 25 < 45 → 15; 25 > 15 → 20; 25 > 20 → right child of 20 is NULL; **not found** (3 comparisons).
 
 ### Insert a new node
 
-> **Q. Insert 60 into the BST and redraw it.**
+> **Q6. Insert 60 into the BST and redraw it.**
 
 60 > 45 → 79; 60 < 79 → 55; 60 > 55 → the right child of 55 is empty, so 60 becomes the **right child of 55**. Inorder after insertion: 10 12 15 20 45 50 55 60 79 90 (still sorted).
 
@@ -162,7 +162,7 @@ BST-MIN(ROOT)                     // assumes ROOT ≠ NULL
 
 ## Part 5: Deletion (All Three Cases)
 
-> **Q. From the BST constructed in Part 2, delete 20, then 10, then 45. Draw the tree after each deletion. Use the inorder successor for a node with two children.**
+> **Q7. From the BST constructed in Part 2, delete 20, then 10, then 45. Draw the tree after each deletion. Use the inorder successor for a node with two children.**
 
 <Diagram
   src="bst-questions-university-exams-bangladesh/exam-bst-deletion-trace"
@@ -419,7 +419,7 @@ After deleting 45, level order: 50 15 79 12 55 90
 
 ## Part 7: Tracing Recursive BST Functions
 
-> **Q. Trace `countLess(root, 50)` on the BST from Part 2. What does the function compute?**
+> **Q8. Trace `countLess(root, 50)` on the BST from Part 2. What does the function compute?**
 
 ```cpp excerpt
 int countLess(Node* t, int x) {
@@ -446,7 +446,7 @@ int countLess(Node* t, int x) {
 
 **Answer:** it counts the keys smaller than `x` (10, 12, 15, 20, 45 → **5**). When a key is not smaller than `x`, every key in its right subtree is even larger, so the function skips that subtree. That is the BST property used for pruning.
 
-> **Q. Trace the recursive insert of 12 into the tree that already contains 45, 15, 79, 90, 10, 55.**
+> **Q9. Trace the recursive insert of 12 into the tree that already contains 45, 15, 79, 90, 10, 55.**
 
 `insert(45, 12)`: 12 < 45 → `LEFT[45] := insert(15, 12)` → 12 < 15 → `LEFT[15] := insert(10, 12)` → 12 > 10 → `RIGHT[10] := insert(NULL, 12)` returns a new node 12. Each call then returns its own node unchanged, and the parents re-store the same pointers, except `RIGHT[10]`, which now points to 12.
 
@@ -469,7 +469,7 @@ All single-key operations are $O(h)$. A BST with $n$ nodes has height between $\
 
 ### Worst-case BST behaviour
 
-> **Q. Insert 10, 20, 30, 40, 50 into an empty BST. Draw the tree and comment on its height and search time.**
+> **Q10. Insert 10, 20, 30, 40, 50 into an empty BST. Draw the tree and comment on its height and search time.**
 
 <Diagram
   src="bst-questions-university-exams-bangladesh/exam-worst-case-bst"
@@ -497,83 +497,113 @@ All questions are **representative exam-style questions**.
 
 ### Short questions (1–2 marks)
 
-1. **Define a BST.** A binary tree where, for every node, all keys in the left subtree are smaller and all keys in the right subtree are larger.
-2. **Which traversal of a BST gives sorted order?** Inorder.
-3. **Where is the minimum element of a BST?** At the leftmost node.
-4. **What is the worst-case time to search a BST with $n$ nodes?** $O(n)$, when the tree is skewed.
-5. **Where is a new key always inserted?** As a leaf.
-6. **What is the inorder successor of a node with a right subtree?** The minimum (leftmost) node of the right subtree.
-7. **Why can't we simply remove a node with two children?** Its parent has one pointer but there are two subtrees to reattach.
-8. **Give one input order that makes a BST degenerate.** Sorted input, such as 1, 2, 3, 4, 5.
-9. **How many comparisons are needed to find 12 in the exam BST?** 4 (45, 15, 10, 12).
-10. **How many structurally different BSTs can be built with 3 distinct keys?** 5 (Catalan number $C_3$).
+**Q11. Define a BST.** A binary tree where, for every node, all keys in the left subtree are smaller and all keys in the right subtree are larger.
+
+**Q12. Which traversal of a BST gives sorted order?** Inorder.
+
+**Q13. Where is the minimum element of a BST?** At the leftmost node.
+
+**Q14. What is the worst-case time to search a BST with $n$ nodes?** $O(n)$, when the tree is skewed.
+
+**Q15. Where is a new key always inserted?** As a leaf.
+
+**Q16. What is the inorder successor of a node with a right subtree?** The minimum (leftmost) node of the right subtree.
+
+**Q17. Why can't we simply remove a node with two children?** Its parent has one pointer but there are two subtrees to reattach.
+
+**Q18. Give one input order that makes a BST degenerate.** Sorted input, such as 1, 2, 3, 4, 5.
+
+**Q19. How many comparisons are needed to find 12 in the exam BST?** 4 (45, 15, 10, 12).
+
+**Q20. How many structurally different BSTs can be built with 3 distinct keys?** 5 (Catalan number $C_3$).
 
 ### Medium questions (3–5 marks)
 
-**M1. Construct a BST by inserting 30, 20, 40, 10, 25, 35, 50 and write its preorder and postorder.**
+**Q21. Construct a BST by inserting 30, 20, 40, 10, 25, 35, 50 and write its preorder and postorder.**
+
 30 root; 20 and 40 its children; 10 and 25 under 20; 35 and 50 under 40 (a perfect tree, height 2). Preorder **30 20 10 25 40 35 50**, postorder **10 25 20 35 50 40 30**.
 
-**M2. Differentiate a BST from a binary tree (any four points).** See the table in Part 1.
+**Q22. Differentiate a BST from a binary tree (any four points).** See the table in Part 1.
 
-**M3. Write the BST search algorithm and state its complexity.** `BST-SEARCH` in Part 4; $O(h)$: $O(\log n)$ balanced, $O(n)$ worst.
+**Q23. Write the BST search algorithm and state its complexity.** `BST-SEARCH` in Part 4; $O(h)$: $O(\log n)$ balanced, $O(n)$ worst.
 
-**M4. Explain why inorder traversal of a BST is sorted.** Inorder prints the left subtree (all smaller keys), then the node, then the right subtree (all larger keys); applying the same reasoning inside each subtree, every key is printed after all smaller keys, so the output is ascending.
+**Q24. Explain why inorder traversal of a BST is sorted.** Inorder prints the left subtree (all smaller keys), then the node, then the right subtree (all larger keys); applying the same reasoning inside each subtree, every key is printed after all smaller keys, so the output is ascending.
 
-**M5. Construct the BST whose preorder traversal is 30 20 10 25 40 35 50.** In a BST, inorder is the sorted keys (10 20 25 30 35 40 50). Using preorder + inorder (or inserting the preorder keys in order) gives the same tree as M1.
+**Q25. Construct the BST whose preorder traversal is 30 20 10 25 40 35 50.** In a BST, inorder is the sorted keys (10 20 25 30 35 40 50). Using preorder + inorder (or inserting the preorder keys in order) gives the same tree as Q21.
 
 ### Broad questions (5–10 marks)
 
-**B1.** (a) Construct a BST from 45, 15, 79, 90, 10, 55, 12, 20, 50. (b) Write its inorder, preorder and postorder. (c) Delete 20, 10 and 45 in that order, drawing the tree after each deletion. → Parts 2, 3 and 5.
+**Q26.** (a) Construct a BST from 45, 15, 79, 90, 10, 55, 12, 20, 50. (b) Write its inorder, preorder and postorder. (c) Delete 20, 10 and 45 in that order, drawing the tree after each deletion. → Parts 2, 3 and 5.
 
-**B2.** Write the algorithm to delete a node from a BST, covering all three cases, and explain each case with a diagram. → Part 5 pseudocode plus the three diagrams in the [BST guide](/posts/binary-search-tree-bst/#deletion-operation).
+**Q27.** Write the algorithm to delete a node from a BST, covering all three cases, and explain each case with a diagram. → Part 5 pseudocode plus the three diagrams in the [BST guide](/posts/binary-search-tree-bst/#deletion-operation).
 
-**B3.** "The performance of a BST depends on the order of insertion." Justify with examples and explain how this problem is solved. → Part 8: balanced (30, 20, 40, …) vs skewed (10, 20, 30, …); solution: self-balancing trees.
+**Q28.** "The performance of a BST depends on the order of insertion." Justify with examples and explain how this problem is solved. → Part 8: balanced (30, 20, 40, …) vs skewed (10, 20, 30, …); solution: self-balancing trees.
 
-**B4.** Write a C++ program that builds a BST from user input and prints its inorder, preorder and postorder traversals. → Part 6 program (replace the fixed list with a `cin` loop).
+**Q29.** Write a C++ program that builds a BST from user input and prints its inorder, preorder and postorder traversals. → Part 6 program (replace the fixed list with a `cin` loop).
 
 ### Construction and drawing problems
 
-**C1.** Insert the following into an empty BST and draw it: 50, 40, 60, 30, 45, 55, 70, 35.
+**Q30.** Insert the following into an empty BST and draw it: 50, 40, 60, 30, 45, 55, 70, 35.
+
 Answer: 50 root; 40 (left) with children 30 and 45; 35 is the right child of 30; 60 (right) with children 55 and 70. Inorder: 30 35 40 45 50 55 60 70.
 
-**C2.** Draw the BST after inserting 8, 3, 10, 1, 6, 14, 4, 7, 13.
+**Q31.** Draw the BST after inserting 8, 3, 10, 1, 6, 14, 4, 7, 13.
+
 Answer: 8 root; 3 left (children 1 and 6; 6 has children 4 and 7); 10 right (right child 14; 14 has left child 13). Height 3.
 
-**C3.** Insert the months JAN, FEB, MAR, APR, MAY, JUN, JUL, AUG (alphabetical comparison) and give the inorder traversal.
+**Q32.** Insert the months JAN, FEB, MAR, APR, MAY, JUN, JUL, AUG (alphabetical comparison) and give the inorder traversal.
+
 Answer: root JAN; FEB to its left (APR left of FEB, AUG right of APR); MAR to its right (JUN left of MAR, JUL left of JUN; MAY right of MAR). Inorder: **APR AUG FEB JAN JUL JUN MAR MAY** (alphabetical).
 
 ### Traversal output problems
 
-**O1.** Give the level order of the C1 tree. → **50 40 60 30 45 55 70 35**.
-**O2.** The inorder of a BST is always known without drawing it. Why? → It is the keys in sorted order.
-**O3.** The postorder of a BST is 10 25 20 35 50 40 30. What is the root, and what is the preorder? → Root is the last element, 30; preorder **30 20 10 25 40 35 50**.
+**Q33.** Give the level order of the Q30 tree. → **50 40 60 30 45 55 70 35**.
+
+**Q34.** The inorder of a BST is always known without drawing it. Why? → It is the keys in sorted order.
+
+**Q35.** The postorder of a BST is 10 25 20 35 50 40 30. What is the root, and what is the preorder? → Root is the last element, 30; preorder **30 20 10 25 40 35 50**.
 
 ### Deletion problems
 
-**X1.** In the C2 tree, delete 3 using the inorder successor. → Successor of 3 is 4 (minimum of the subtree rooted at 6). Copy 4 into 3's node and delete the old leaf 4. New left subtree of 8: 4 with children 1 and 6, and 6 keeps only its right child, 7.
-**X2.** In the C2 tree, delete 10. → 10 has one child (14): link 8's right pointer to 14. 14 keeps its left child, 13.
-**X3.** In the C2 tree, delete 8 (the root) using the inorder predecessor. → Predecessor = maximum of the left subtree = 7. Copy 7 into the root, delete the old leaf 7.
+**Q36.** In the Q31 tree, delete 3 using the inorder successor. → Successor of 3 is 4 (minimum of the subtree rooted at 6). Copy 4 into 3's node and delete the old leaf 4. New left subtree of 8: 4 with children 1 and 6, and 6 keeps only its right child, 7.
+
+**Q37.** In the Q31 tree, delete 10. → 10 has one child (14): link 8's right pointer to 14. 14 keeps its left child, 13.
+
+**Q38.** In the Q31 tree, delete 8 (the root) using the inorder predecessor. → Predecessor = maximum of the left subtree = 7. Copy 7 into the root, delete the old leaf 7.
 
 ### Pseudocode and algorithm problems
 
-**P1.** Write a recursive algorithm to find the maximum key in a BST. → If `RIGHT[T] = NULL` return `INFO[T]`, else return `MAX(RIGHT[T])`.
-**P2.** Write an algorithm to count the nodes of a BST whose keys lie in `[a, b]`. → Like `countLess`: if key < a, recurse right only; if key > b, recurse left only; otherwise count 1 and recurse on both sides.
-**P3.** Write an algorithm to check whether a binary tree is a BST. → Pass bounds: `ISBST(T, LOW, HIGH)` returns true for NULL, false if `INFO[T] ≤ LOW` or `INFO[T] ≥ HIGH`, otherwise `ISBST(LEFT, LOW, INFO[T]) AND ISBST(RIGHT, INFO[T], HIGH)`. Explain why checking only children is wrong (see the [validate BST example](/posts/bst-interview-questions/#5-validate-a-bst)).
+**Q39.** Write a recursive algorithm to find the maximum key in a BST. → If `RIGHT[T] = NULL` return `INFO[T]`, else return `MAX(RIGHT[T])`.
+
+**Q40.** Write an algorithm to count the nodes of a BST whose keys lie in `[a, b]`. → Like `countLess`: if key < a, recurse right only; if key > b, recurse left only; otherwise count 1 and recurse on both sides.
+
+**Q41.** Write an algorithm to check whether a binary tree is a BST. → Pass bounds: `ISBST(T, LOW, HIGH)` returns true for NULL, false if `INFO[T] ≤ LOW` or `INFO[T] ≥ HIGH`, otherwise `ISBST(LEFT, LOW, INFO[T]) AND ISBST(RIGHT, INFO[T], HIGH)`. Explain why checking only children is wrong (see the [validate BST example](/posts/bst-interview-questions/#5-validate-a-bst)).
 
 ### Viva questions
 
-1. **What is the key property of a BST?** Left subtree keys < node < right subtree keys, at every node.
-2. **What is the time complexity of searching a BST?** $O(h)$: $O(\log n)$ if balanced, $O(n)$ if skewed.
-3. **Inorder successor vs inorder predecessor?** The next larger key vs the next smaller key.
-4. **Why does the inorder successor never have a left child (in the two-children case)?** It is the minimum of the right subtree, so a left child would be even smaller, a contradiction.
-5. **What happens if you insert duplicate keys?** Depends on the policy; by the strict definition they are not allowed.
-6. **How do you find the height of a BST?** Same as any binary tree: 1 + max(height(left), height(right)), with −1 for NULL.
-7. **Is a heap a BST?** No; a heap only orders parents relative to children and must be complete.
-8. **What is a self-balancing BST? Give two examples.** A BST that restructures itself to keep the height $O(\log n)$: AVL tree, red-black tree.
-9. **What is a rotation?** A local restructuring that changes the shape of a subtree while preserving the inorder order; used to rebalance.
-10. **Which C++ STL containers are built on balanced BSTs?** `std::set`, `std::map`, `std::multiset`, `std::multimap` (typically red-black trees).
-11. **What is the best case for BST search?** The key is at the root: $O(1)$.
-12. **Can a BST be stored in an array?** Yes, using the $2i$, $2i+1$ scheme, but a skewed BST wastes enormous space, so the linked representation is preferred.
+**Q42. What is the key property of a BST?** Left subtree keys < node < right subtree keys, at every node.
+
+**Q43. What is the time complexity of searching a BST?** $O(h)$: $O(\log n)$ if balanced, $O(n)$ if skewed.
+
+**Q44. Inorder successor vs inorder predecessor?** The next larger key vs the next smaller key.
+
+**Q45. Why does the inorder successor never have a left child (in the two-children case)?** It is the minimum of the right subtree, so a left child would be even smaller, a contradiction.
+
+**Q46. What happens if you insert duplicate keys?** Depends on the policy; by the strict definition they are not allowed.
+
+**Q47. How do you find the height of a BST?** Same as any binary tree: 1 + max(height(left), height(right)), with −1 for NULL.
+
+**Q48. Is a heap a BST?** No; a heap only orders parents relative to children and must be complete.
+
+**Q49. What is a self-balancing BST? Give two examples.** A BST that restructures itself to keep the height $O(\log n)$: AVL tree, red-black tree.
+
+**Q50. What is a rotation?** A local restructuring that changes the shape of a subtree while preserving the inorder order; used to rebalance.
+
+**Q51. Which C++ STL containers are built on balanced BSTs?** `std::set`, `std::map`, `std::multiset`, `std::multimap` (typically red-black trees).
+
+**Q52. What is the best case for BST search?** The key is at the root: $O(1)$.
+
+**Q53. Can a BST be stored in an array?** Yes, using the $2i$, $2i+1$ scheme, but a skewed BST wastes enormous space, so the linked representation is preferred.
 
 ---
 

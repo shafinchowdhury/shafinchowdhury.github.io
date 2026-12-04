@@ -40,7 +40,7 @@ Tree questions in a Data Structures course follow a small number of patterns: **
 
 ## Part 1: Definitions and Terminology
 
-### Define a tree with an example
+### Q1. Define a tree with an example
 
 **Model answer.** A tree is a finite set of one or more nodes such that (i) there is one specially designated node called the **root**, and (ii) the remaining nodes are partitioned into $n \ge 0$ disjoint sets $T_1, T_2, \ldots, T_n$, each of which is itself a tree, called a **subtree** of the root. Equivalently, a tree is a connected graph with no cycles; a tree with $n$ nodes has $n - 1$ edges.
 
@@ -62,7 +62,7 @@ Tree questions in a Data Structures course follow a small number of patterns: **
 | Height of the tree | Longest root-to-leaf path in edges | 3 (A–B–D–G or A–C–F–H) |
 | Path length | Number of edges in the path | A to I: 3 |
 
-### Differentiate full, complete and perfect binary trees
+### Q2. Differentiate full, complete and perfect binary trees
 
 | Feature | Full (strict) | Complete | Perfect |
 | --- | --- | --- | --- |
@@ -126,7 +126,7 @@ G is the right child of D (index 4), so it sits at $2 \cdot 4 + 1 = 9$. H and I 
 
 ## Part 2: Traversal Questions
 
-### Write the preorder, inorder and postorder of the given tree
+### Q3. Write the preorder, inorder and postorder of the given tree
 
 **Method that never fails in an exam:** write the rule at the top of your answer, then expand one subtree at a time.
 
@@ -175,7 +175,7 @@ To evaluate postfix, use a [stack](/posts/understanding-stack-in-cpp/): push ope
 
 ### Example 1: preorder and inorder
 
-> **Q.** Construct the binary tree whose preorder is `A B D E C F G` and inorder is `D B E A F C G`.
+> **Q4.** Construct the binary tree whose preorder is `A B D E C F G` and inorder is `D B E A F C G`.
 
 <Diagram
   src="tree-questions-university-exams-bangladesh/construct-from-preorder-inorder"
@@ -189,7 +189,7 @@ To evaluate postfix, use a [stack](/posts/understanding-stack-in-cpp/): push ope
 
 ### Example 2: postorder and inorder
 
-> **Q.** Construct the tree from postorder `D E B F G C A` and inorder `D B E A F C G`.
+> **Q5.** Construct the tree from postorder `D E B F G C A` and inorder `D B E A F C G`.
 
 <Diagram
   src="tree-questions-university-exams-bangladesh/construct-from-postorder-inorder"
@@ -200,7 +200,7 @@ The **last** postorder element is the root (A). Split inorder at A as before. Pr
 
 ### Practice: try this one
 
-> Preorder `A B D G E C F H I`, inorder `D G B E A H F I C`. (Answer: the exam tree at the top of this page.)
+> **Q6.** Preorder `A B D G E C F H I`, inorder `D G B E A H F I C`. (Answer: the exam tree at the top of this page.)
 
 ---
 
@@ -488,7 +488,7 @@ Height = 3, nodes = 9, leaves = 4, internal = 5
 
 ### Trace inorder on a small tree
 
-> **Q.** Show the sequence of calls made by `inorder(1)` on the tree `1(2(4, 5), 3)` and give the output.
+> **Q7.** Show the sequence of calls made by `inorder(1)` on the tree `1(2(4, 5), 3)` and give the output.
 
 <Diagram
   src="tree-questions-university-exams-bangladesh/trace-inorder-calls"
@@ -510,7 +510,7 @@ The maximum stack depth is 3 (calls for 1, 2 and 4 or 5), plus the NULL calls, w
 
 ### Output-tracing question
 
-> **Q.** What does `fun(root)` print for the exam tree? What does `mystery(root)` return?
+> **Q8.** What does `fun(root)` print for the exam tree? What does `mystery(root)` return?
 
 ```cpp nocompile
 void fun(Node* t) {
@@ -620,39 +620,52 @@ All questions are **representative exam-style questions** (see the note at the t
 
 ### Short questions (1–2 marks)
 
-1. **Define a leaf node.** A node with no children (degree 0). *Exam tree: E, G, H, I.*
-2. **What is the degree of a tree?** The maximum degree of any node in it. For a binary tree, at most 2.
-3. **Define the depth of a node.** The number of edges on the path from the root to the node.
-4. **What is the maximum number of nodes in a binary tree of height 4 (edges)?** $2^{5} - 1 = 31$.
-5. **How many null pointers does a binary tree with 20 nodes have?** $n + 1 = 21$.
-6. **A binary tree has 10 leaves. How many nodes have two children?** $n_2 = n_0 - 1 = 9$.
-7. **Which traversal of an expression tree gives postfix notation?** Postorder.
-8. **Which traversal is used to delete a tree, and why?** Postorder, because children must be deleted before their parent.
-9. **What is a skewed binary tree?** A tree in which every internal node has only one child (all left, or all right); it behaves like a linked list.
-10. **In 1-based array representation, where is the parent of the node at index 11?** $\lfloor 11/2 \rfloor = 5$.
-11. **Can preorder and postorder together always identify a binary tree?** No; only for full binary trees (inorder is needed in general).
-12. **What data structure is used for level-order traversal?** A queue.
+**Q9. Define a leaf node.** A node with no children (degree 0). *Exam tree: E, G, H, I.*
+
+**Q10. What is the degree of a tree?** The maximum degree of any node in it. For a binary tree, at most 2.
+
+**Q11. Define the depth of a node.** The number of edges on the path from the root to the node.
+
+**Q12. What is the maximum number of nodes in a binary tree of height 4 (edges)?** $2^{5} - 1 = 31$.
+
+**Q13. How many null pointers does a binary tree with 20 nodes have?** $n + 1 = 21$.
+
+**Q14. A binary tree has 10 leaves. How many nodes have two children?** $n_2 = n_0 - 1 = 9$.
+
+**Q15. Which traversal of an expression tree gives postfix notation?** Postorder.
+
+**Q16. Which traversal is used to delete a tree, and why?** Postorder, because children must be deleted before their parent.
+
+**Q17. What is a skewed binary tree?** A tree in which every internal node has only one child (all left, or all right); it behaves like a linked list.
+
+**Q18. In 1-based array representation, where is the parent of the node at index 11?** $\lfloor 11/2 \rfloor = 5$.
+
+**Q19. Can preorder and postorder together always identify a binary tree?** No; only for full binary trees (inorder is needed in general).
+
+**Q20. What data structure is used for level-order traversal?** A queue.
 
 ### Medium questions (3–5 marks)
 
-**Q1. Differentiate between a complete and a full binary tree with diagrams.** Use the table in Part 1, draw the "full (not complete)" and "complete (not full)" trees from the types diagram, and state that a perfect tree is both.
+**Q21. Differentiate between a complete and a full binary tree with diagrams.** Use the table in Part 1, draw the "full (not complete)" and "complete (not full)" trees from the types diagram, and state that a perfect tree is both.
 
-**Q2. Write the preorder, inorder and postorder of the exam tree.** See Part 2: `A B D G E C F H I`, `D G B E A H F I C`, `G D E B H I F C A`.
+**Q22. Write the preorder, inorder and postorder of the exam tree.** See Part 2: `A B D G E C F H I`, `D G B E A H F I C`, `G D E B H I F C A`.
 
-**Q3. Prove that $n_0 = n_2 + 1$.** See the proof under "Properties of binary trees".
+**Q23. Prove that $n_0 = n_2 + 1$.** See the proof under "Properties of binary trees".
 
-**Q4. Represent the exam tree using the array method and state one disadvantage.** See the array table in Part 1. Disadvantage: wasted slots (13 slots for 9 nodes here; exponential waste for skewed trees).
+**Q24. Represent the exam tree using the array method and state one disadvantage.** See the array table in Part 1. Disadvantage: wasted slots (13 slots for 9 nodes here; exponential waste for skewed trees).
 
-**Q5. Draw the expression tree for `(a + b) * (c - d)` and write its prefix and postfix forms.** Prefix `* + a b - c d`, postfix `a b + c d - *`.
+**Q25. Draw the expression tree for `(a + b) * (c - d)` and write its prefix and postfix forms.** Prefix `* + a b - c d`, postfix `a b + c d - *`.
 
-**Q6. Write a recursive function to count the leaf nodes of a binary tree and state its complexity.** See `LEAVES(T)` in Part 4; $O(n)$ time, $O(h)$ space.
+**Q26. Write a recursive function to count the leaf nodes of a binary tree and state its complexity.** See `LEAVES(T)` in Part 4; $O(n)$ time, $O(h)$ space.
 
 ### Broad questions (5–10 marks)
 
-**Q1. (a) Construct the binary tree from preorder `A B D E C F G` and inorder `D B E A F C G`. (b) Write its postorder.**
+**Q27. (a) Construct the binary tree from preorder `A B D E C F G` and inorder `D B E A F C G`. (b) Write its postorder.**
+
 (a) Part 3, Example 1. (b) **D E B F G C A**.
 
-**Q2. Write a non-recursive algorithm for inorder traversal. Trace it on the exam tree, showing the stack after each visit.**
+**Q28. Write a non-recursive algorithm for inorder traversal. Trace it on the exam tree, showing the stack after each visit.**
+
 Algorithm: `ITERATIVE-INORDER` in Part 4. Trace (stack shown bottom → top **after** each visit):
 
 | Visit | Stack after visit |
@@ -669,15 +682,17 @@ Algorithm: `ITERATIVE-INORDER` in Part 4. Trace (stack shown bottom → top **af
 
 Output: `D G B E A H F I C`.
 
-**Q3. Explain the linked and sequential representations of a binary tree. Compare them with respect to memory, insertion and parent lookup.** Part 1, "Binary tree representations".
+**Q29. Explain the linked and sequential representations of a binary tree. Compare them with respect to memory, insertion and parent lookup.** Part 1, "Binary tree representations".
 
-**Q4. Write recursive algorithms for preorder, inorder and postorder. Derive their time and space complexity.** Part 4 and Part 6.
+**Q30. Write recursive algorithms for preorder, inorder and postorder. Derive their time and space complexity.** Part 4 and Part 6.
 
 ### Output tracing questions
 
-**T1.** Trace `inorder(1)` on `1(2(4, 5), 3)`. → `4 2 5 1 3` (table in Part 5).
-**T2.** Output of `fun` and `mystery` on the exam tree. → `C I F H A E B G D` and `2`.
-**T3.** What does this print for the exam tree?
+**Q31.** Trace `inorder(1)` on `1(2(4, 5), 3)`. → `4 2 5 1 3` (table in Part 5).
+
+**Q32.** Output of `fun` and `mystery` on the exam tree. → `C I F H A E B G D` and `2`.
+
+**Q33.** What does this print for the exam tree?
 
 ```cpp nocompile
 void g(Node* t, int depth) {
@@ -697,38 +712,57 @@ It prints the nodes at depth 2 in left-to-right order: **D E F**.
 
 ### Diagram-based questions
 
-**D1.** From the exam tree diagram, list: (a) siblings of D, (b) ancestors of I, (c) the subtree rooted at C, (d) the height of B.
+**Q34.** From the exam tree diagram, list: (a) siblings of D, (b) ancestors of I, (c) the subtree rooted at C, (d) the height of B.
+
 (a) E. (b) A, C, F. (c) C, F, H, I. (d) 2 (B–D–G).
 
-**D2.** Draw the binary tree with level-order array (1-based) `[1: P, 2: Q, 3: R, 4: –, 5: S, 6: T]` and write its inorder.
+**Q35.** Draw the binary tree with level-order array (1-based) `[1: P, 2: Q, 3: R, 4: –, 5: S, 6: T]` and write its inorder.
+
 P has children Q (2) and R (3); Q has only a right child S (5); R has a left child T (6). Inorder: **Q S P T R**.
 
-**D3.** Is the exam tree height-balanced? Check every node.
+**Q36.** Is the exam tree height-balanced? Check every node.
+
 At D: left height −1, right 0 ✓. At B: left 1 (D–G), right 0 ✓. At F: 0, 0 ✓. At C: left 1, right −1 → difference 2 ✗. **Not balanced** (fails at C).
 
 ### Algorithm-writing questions
 
-**A1.** Write an algorithm to find the height of a binary tree. → `HEIGHT(T)` in Part 4.
-**A2.** Write an algorithm to count internal nodes. → `COUNT(T) − LEAVES(T)`, or directly: return 0 for NULL and for a leaf; otherwise 1 + INTERNAL(left) + INTERNAL(right).
-**A3.** Write an algorithm for level-order traversal. → Use a queue: enqueue the root; repeatedly dequeue a node, visit it, and enqueue its non-null children. See [level order](/posts/tree-binary-tree-traversals/#level-order-traversal-brief-introduction).
+**Q37.** Write an algorithm to find the height of a binary tree. → `HEIGHT(T)` in Part 4.
+
+**Q38.** Write an algorithm to count internal nodes. → `COUNT(T) − LEAVES(T)`, or directly: return 0 for NULL and for a leaf; otherwise 1 + INTERNAL(left) + INTERNAL(right).
+
+**Q39.** Write an algorithm for level-order traversal. → Use a queue: enqueue the root; repeatedly dequeue a node, visit it, and enqueue its non-null children. See [level order](/posts/tree-binary-tree-traversals/#level-order-traversal-brief-introduction).
 
 ### Viva questions (short oral answers)
 
-1. **Why is a tree called non-linear?** One node can be followed by several nodes; there is no single "next".
-2. **Difference between a tree and a graph?** A tree is a connected graph with no cycles and exactly $n - 1$ edges; a graph can have cycles and be disconnected.
-3. **What is the root's depth? A leaf's height?** Both 0 (edge convention).
-4. **Why do we need the base case `if (root == NULL) { return; }`?** Without it the function dereferences a null pointer and never stops recursing.
-5. **What is the time complexity of any traversal?** $O(n)$.
-6. **Which traversal gives sorted output?** Inorder, on a binary search tree only.
-7. **What is the space complexity of recursive traversal, and when is it worst?** $O(h)$; worst ($O(n)$) for a skewed tree.
-8. **Why use a stack for iterative DFS traversals but a queue for level order?** DFS must return to the most recently postponed node (LIFO); level order processes nodes in the order they were discovered (FIFO).
-9. **Can you build a tree from inorder alone?** No; many trees share the same inorder.
-10. **What is a complete binary tree used for?** Binary heaps (stored in an array without gaps).
-11. **What is a threaded binary tree?** A tree whose null right (or left) pointers point to the inorder successor (or predecessor), allowing traversal without a stack.
-12. **What is the difference between a binary tree and a BST?** A BST adds the ordering rule left < root < right for whole subtrees. See the [BST exam guide](/posts/bst-questions-university-exams-bangladesh/).
-13. **What happens in memory when you call `new Node('A')`?** A node is allocated on the heap and its address returned; it must be freed with `delete`.
-14. **How many different binary trees have 3 nodes (unlabelled)?** 5 (the Catalan number $C_3$).
-15. **What is a forest?** A set of disjoint trees; removing the root of a tree leaves a forest of its subtrees.
+**Q40. Why is a tree called non-linear?** One node can be followed by several nodes; there is no single "next".
+
+**Q41. Difference between a tree and a graph?** A tree is a connected graph with no cycles and exactly $n - 1$ edges; a graph can have cycles and be disconnected.
+
+**Q42. What is the root's depth? A leaf's height?** Both 0 (edge convention).
+
+**Q43. Why do we need the base case `if (root == NULL) { return; }`?** Without it the function dereferences a null pointer and never stops recursing.
+
+**Q44. What is the time complexity of any traversal?** $O(n)$.
+
+**Q45. Which traversal gives sorted output?** Inorder, on a binary search tree only.
+
+**Q46. What is the space complexity of recursive traversal, and when is it worst?** $O(h)$; worst ($O(n)$) for a skewed tree.
+
+**Q47. Why use a stack for iterative DFS traversals but a queue for level order?** DFS must return to the most recently postponed node (LIFO); level order processes nodes in the order they were discovered (FIFO).
+
+**Q48. Can you build a tree from inorder alone?** No; many trees share the same inorder.
+
+**Q49. What is a complete binary tree used for?** Binary heaps (stored in an array without gaps).
+
+**Q50. What is a threaded binary tree?** A tree whose null right (or left) pointers point to the inorder successor (or predecessor), allowing traversal without a stack.
+
+**Q51. What is the difference between a binary tree and a BST?** A BST adds the ordering rule left < root < right for whole subtrees. See the [BST exam guide](/posts/bst-questions-university-exams-bangladesh/).
+
+**Q52. What happens in memory when you call `new Node('A')`?** A node is allocated on the heap and its address returned; it must be freed with `delete`.
+
+**Q53. How many different binary trees have 3 nodes (unlabelled)?** 5 (the Catalan number $C_3$).
+
+**Q54. What is a forest?** A set of disjoint trees; removing the root of a tree leaves a forest of its subtrees.
 
 ---
 
