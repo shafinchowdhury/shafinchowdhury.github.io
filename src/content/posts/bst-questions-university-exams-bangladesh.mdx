@@ -89,7 +89,9 @@ Insert each key by comparing from the root: go **left if smaller, right if large
   alt="Hand-drawn style BST built from 45, 15, 79, 90, 10, 55, 12, 20, 50. Root 45. Left child 15 with children 10 and 20; 10 has right child 12. Right child 79 with children 55 and 90; 55 has left child 50."
 />
 
-**Height** = 3 (45 → 15 → 10 → 12, or 45 → 79 → 55 → 50). **Minimum** = 10 (go left from 45 until you cannot). **Maximum** = 90.
+- **Height:** 3 (path 45 → 15 → 10 → 12, or 45 → 79 → 55 → 50).
+- **Minimum:** 10 (keep going left from 45 until you cannot).
+- **Maximum:** 90 (keep going right).
 
 **Exam tip:** draw the tree after every two or three insertions while practising. In the exam, the table above plus the final drawing earns full marks and makes your reasoning visible.
 
@@ -121,12 +123,28 @@ If your inorder is not sorted, you placed a key incorrectly. Re-check that key's
 
 ### Q5. Show the steps to search for 50 and for 25.
 
-- **Search 50:** 50 > 45 → go right to 79; 50 < 79 → go left to 55; 50 < 55 → go left to 50; **found** (4 comparisons).
-- **Search 25:** 25 < 45 → 15; 25 > 15 → 20; 25 > 20 → right child of 20 is NULL; **not found** (3 comparisons).
+**Search 50:**
+
+1. 50 > 45 → go right to 79.
+2. 50 < 79 → go left to 55.
+3. 50 < 55 → go left to 50.
+4. 50 = 50 → **found** (4 comparisons).
+
+**Search 25:**
+
+1. 25 < 45 → go left to 15.
+2. 25 > 15 → go right to 20.
+3. 25 > 20 → go right, but the right child of 20 is NULL.
+4. **Not found** (3 comparisons).
 
 ### Q6. Insert 60 into the BST and redraw it.
 
-60 > 45 → 79; 60 < 79 → 55; 60 > 55 → the right child of 55 is empty, so 60 becomes the **right child of 55**. Inorder after insertion: 10 12 15 20 45 50 55 60 79 90 (still sorted).
+1. 60 > 45 → go right to 79.
+2. 60 < 79 → go left to 55.
+3. 60 > 55 → the right child of 55 is empty.
+4. Attach 60 as the **right child of 55**.
+
+**Check:** inorder after insertion is 10 12 15 20 45 50 55 60 79 90, still sorted.
 
 ### Algorithms (pseudocode)
 
@@ -165,15 +183,39 @@ BST-MIN(ROOT)                     // assumes ROOT ≠ NULL
   alt="Three hand-drawn BSTs. (a) After deleting leaf 20: 15 has only the left child 10, which has right child 12. (b) After deleting 10, which had one child: 12 is now the left child of 15. (c) After deleting 45, which had two children: the root is replaced by its inorder successor 50, and 55 no longer has a left child."
 />
 
-**(a) Delete 20: case 1, leaf.** 20 has no children. Set the right pointer of its parent (15) to NULL and free the node.
+**(a) Delete 20: case 1, leaf**
 
-**(b) Delete 10: case 2, one child.** 10 has only a right child, 12. Link 10's parent (15) directly to 12: `LEFT[15] := 12`. The order is preserved because 12 was already in 15's left subtree.
+- 20 has no children.
+- Set the right pointer of its parent (15) to NULL.
+- Free the node.
 
-**(c) Delete 45: case 3, two children.** Find the **inorder successor**: go to the right child (79), then as far left as possible (55, then 50). The successor is **50**. Copy 50 into the root, then delete the old 50 from the right subtree; it is a leaf (case 1). New root: 50.
+**(b) Delete 10: case 2, one child**
 
-Level order after all three deletions: **50 15 79 12 55 90**. Inorder: **12 15 50 55 79 90** (sorted ✓).
+- 10 has only a right child, 12.
+- Link 10's parent (15) directly to 12: `LEFT[15] := 12`.
+- The order is preserved because 12 was already in 15's left subtree.
 
-**Alternative answer for (c) using the inorder predecessor:** the predecessor is the maximum of the left subtree, which is **15** (after steps a and b the left subtree is 15 with left child 12). Copy 15 into the root and delete the old 15 (one child: 12 moves up). The result is also a valid BST. Use whichever method the question asks for; if it does not say, state which one you are using.
+**(c) Delete 45: case 3, two children**
+
+- Find the **inorder successor**: go to the right child (79), then as far left as possible (55, then 50).
+- The successor is **50**.
+- Copy 50 into the root.
+- Delete the old 50 from the right subtree. It is a leaf (case 1).
+- New root: **50**.
+
+**Result after all three deletions**
+
+- Level order: **50 15 79 12 55 90**
+- Inorder: **12 15 50 55 79 90** (sorted ✓)
+
+**Alternative for (c), using the inorder predecessor**
+
+- The predecessor is the maximum of the left subtree: **15** (after steps a and b, the left subtree is 15 with left child 12).
+- Copy 15 into the root.
+- Delete the old 15. It has one child, so 12 moves up.
+- The result is also a valid BST.
+
+Use whichever method the question asks for. If it does not say, state which one you are using.
 
 ### Why each case needs a different approach
 
@@ -440,11 +482,27 @@ int countLess(Node* t, int x) {
 | countLess(55) | no | countLess(50) | 0 |
 | countLess(50) | no | countLess(NULL) | 0 |
 
-**Answer:** it counts the keys smaller than `x` (10, 12, 15, 20, 45 → **5**). When a key is not smaller than `x`, every key in its right subtree is even larger, so the function skips that subtree. That is the BST property used for pruning.
+**Answer:**
+
+- It counts the keys smaller than `x`: 10, 12, 15, 20, 45 → **5**.
+- When a key is not smaller than `x`, every key in its right subtree is even larger, so the function skips that subtree.
+- This skipping (pruning) is possible only because of the BST property.
 
 ### Q9. Trace the recursive insert of 12 into the tree that already contains 45, 15, 79, 90, 10, 55.
 
-`insert(45, 12)`: 12 < 45 → `LEFT[45] := insert(15, 12)` → 12 < 15 → `LEFT[15] := insert(10, 12)` → 12 > 10 → `RIGHT[10] := insert(NULL, 12)` returns a new node 12. Each call then returns its own node unchanged, and the parents re-store the same pointers, except `RIGHT[10]`, which now points to 12.
+**Going down (the calls):**
+
+1. `insert(45, 12)`: 12 < 45, so call `LEFT[45] := insert(15, 12)`.
+2. `insert(15, 12)`: 12 < 15, so call `LEFT[15] := insert(10, 12)`.
+3. `insert(10, 12)`: 12 > 10, so call `RIGHT[10] := insert(NULL, 12)`.
+4. `insert(NULL, 12)`: empty spot found, so create and return a **new node 12**.
+
+**Coming back up (the returns):**
+
+- `RIGHT[10]` now points to the new node 12. This is the only pointer that changes.
+- `insert(10, 12)` returns node 10, so `LEFT[15]` is set to 10 again (unchanged).
+- `insert(15, 12)` returns node 15, so `LEFT[45]` is set to 15 again (unchanged).
+- `insert(45, 12)` returns 45, which stays the root.
 
 ---
 
@@ -470,7 +528,10 @@ All single-key operations are $O(h)$. A BST with $n$ nodes has height between $\
   alt="Hand-drawn BST from the sorted keys 10, 20, 30, 40, 50: every node has only a right child, forming a diagonal chain of height 4."
 />
 
-Every key is larger than all previous keys, so each goes to the right of the last one: a **right-skewed** tree of height $n - 1 = 4$. Searching for 50 needs 5 comparisons, the same as a linear search in a linked list. In general, **sorted or reverse-sorted input** produces the worst case, $O(n)$ per operation.
+- Every key is larger than all previous keys, so each one goes to the right of the last.
+- The result is a **right-skewed** tree of height $n - 1 = 4$.
+- Searching for 50 needs 5 comparisons, the same as a linear search in a linked list.
+- In general, **sorted or reverse-sorted input** produces this worst case: $O(n)$ per operation.
 
 ### Balanced vs unbalanced BST
 
@@ -515,63 +576,142 @@ All questions are **representative exam-style questions**.
 
 **Q21. Construct a BST by inserting 30, 20, 40, 10, 25, 35, 50 and write its preorder and postorder.**
 
-30 root; 20 and 40 its children; 10 and 25 under 20; 35 and 50 under 40 (a perfect tree, height 2). Preorder **30 20 10 25 40 35 50**, postorder **10 25 20 35 50 40 30**.
+- Root: 30, with children 20 and 40.
+- Under 20: 10 and 25. Under 40: 35 and 50.
+- It is a perfect tree of height 2.
+- Preorder: **30 20 10 25 40 35 50**
+- Postorder: **10 25 20 35 50 40 30**
 
 **Q22. Differentiate a BST from a binary tree (any four points).** See the table in Part 1.
 
 **Q23. Write the BST search algorithm and state its complexity.** `BST-SEARCH` in Part 4; $O(h)$: $O(\log n)$ balanced, $O(n)$ worst.
 
-**Q24. Explain why inorder traversal of a BST is sorted.** Inorder prints the left subtree (all smaller keys), then the node, then the right subtree (all larger keys); applying the same reasoning inside each subtree, every key is printed after all smaller keys, so the output is ascending.
+**Q24. Explain why inorder traversal of a BST is sorted.**
 
-**Q25. Construct the BST whose preorder traversal is 30 20 10 25 40 35 50.** In a BST, inorder is the sorted keys (10 20 25 30 35 40 50). Using preorder + inorder (or inserting the preorder keys in order) gives the same tree as Q21.
+- Inorder prints the left subtree first, and all its keys are smaller than the node.
+- Then it prints the node.
+- Then it prints the right subtree, and all its keys are larger.
+- The same holds inside every subtree, so each key is printed after all smaller keys. The output is ascending.
+
+**Q25. Construct the BST whose preorder traversal is 30 20 10 25 40 35 50.**
+
+- In a BST, the inorder is just the sorted keys: 10 20 25 30 35 40 50.
+- Build the tree from preorder + inorder, or simply insert the preorder keys in order.
+- Both give the same tree as Q21.
 
 ### Broad questions (5–10 marks)
 
-**Q26.** (a) Construct a BST from 45, 15, 79, 90, 10, 55, 12, 20, 50. (b) Write its inorder, preorder and postorder. (c) Delete 20, 10 and 45 in that order, drawing the tree after each deletion. → Parts 2, 3 and 5.
+**Q26. (a) Construct a BST from 45, 15, 79, 90, 10, 55, 12, 20, 50. (b) Write its inorder, preorder and postorder. (c) Delete 20, 10 and 45 in that order, drawing the tree after each deletion.**
 
-**Q27.** Write the algorithm to delete a node from a BST, covering all three cases, and explain each case with a diagram. → Part 5 pseudocode plus the three diagrams in the [BST guide](/posts/binary-search-tree-bst/#deletion-operation).
+- (a) See Q4 in Part 2.
+- (b) See Part 3.
+- (c) See Q7 in Part 5.
 
-**Q28.** "The performance of a BST depends on the order of insertion." Justify with examples and explain how this problem is solved. → Part 8: balanced (30, 20, 40, …) vs skewed (10, 20, 30, …); solution: self-balancing trees.
+**Q27. Write the algorithm to delete a node from a BST, covering all three cases, and explain each case with a diagram.**
 
-**Q29.** Write a C++ program that builds a BST from user input and prints its inorder, preorder and postorder traversals. → Part 6 program (replace the fixed list with a `cin` loop).
+- Algorithm: the deletion pseudocode in Part 5.
+- Diagrams: the three cases in the [BST guide](/posts/binary-search-tree-bst/#deletion-operation).
+
+**Q28. "The performance of a BST depends on the order of insertion." Justify with examples and explain how this problem is solved.**
+
+- Balanced example: insert 30, 20, 40, 10, 25, 35, 50 → height 2, $O(\log n)$.
+- Skewed example: insert 10, 20, 30, 40, 50 → height 4, $O(n)$.
+- Solution: self-balancing trees (AVL, red-black). See Part 8.
+
+**Q29. Write a C++ program that builds a BST from user input and prints its inorder, preorder and postorder traversals.**
+
+Use the Part 6 program and replace the fixed list of keys with a `cin` loop.
 
 ### Construction and drawing problems
 
-**Q30.** Insert the following into an empty BST and draw it: 50, 40, 60, 30, 45, 55, 70, 35.
+**Q30. Insert the following into an empty BST and draw it: 50, 40, 60, 30, 45, 55, 70, 35.**
 
-Answer: 50 root; 40 (left) with children 30 and 45; 35 is the right child of 30; 60 (right) with children 55 and 70. Inorder: 30 35 40 45 50 55 60 70.
+- Root: 50.
+- Left child 40, with children 30 and 45. 35 is the right child of 30.
+- Right child 60, with children 55 and 70.
+- Inorder: 30 35 40 45 50 55 60 70.
 
-**Q31.** Draw the BST after inserting 8, 3, 10, 1, 6, 14, 4, 7, 13.
+**Q31. Draw the BST after inserting 8, 3, 10, 1, 6, 14, 4, 7, 13.**
 
-Answer: 8 root; 3 left (children 1 and 6; 6 has children 4 and 7); 10 right (right child 14; 14 has left child 13). Height 3.
+- Root: 8.
+- Left child 3, with children 1 and 6. 6 has children 4 and 7.
+- Right child 10, with right child 14. 14 has left child 13.
+- Height: 3.
 
-**Q32.** Insert the months JAN, FEB, MAR, APR, MAY, JUN, JUL, AUG (alphabetical comparison) and give the inorder traversal.
+**Q32. Insert the months JAN, FEB, MAR, APR, MAY, JUN, JUL, AUG (alphabetical comparison) and give the inorder traversal.**
 
-Answer: root JAN; FEB to its left (APR left of FEB, AUG right of APR); MAR to its right (JUN left of MAR, JUL left of JUN; MAY right of MAR). Inorder: **APR AUG FEB JAN JUL JUN MAR MAY** (alphabetical).
+- Root: JAN.
+- Left: FEB. APR is the left child of FEB, and AUG is the right child of APR.
+- Right: MAR. JUN is the left child of MAR, and JUL is the left child of JUN. MAY is the right child of MAR.
+- Inorder: **APR AUG FEB JAN JUL JUN MAR MAY** (alphabetical).
 
 ### Traversal output problems
 
-**Q33.** Give the level order of the Q30 tree. → **50 40 60 30 45 55 70 35**.
+**Q33. Give the level order of the Q30 tree.**
 
-**Q34.** The inorder of a BST is always known without drawing it. Why? → It is the keys in sorted order.
+**50 40 60 30 45 55 70 35**
 
-**Q35.** The postorder of a BST is 10 25 20 35 50 40 30. What is the root, and what is the preorder? → Root is the last element, 30; preorder **30 20 10 25 40 35 50**.
+**Q34. The inorder of a BST is always known without drawing it. Why?**
+
+It is simply the keys in sorted order.
+
+**Q35. The postorder of a BST is 10 25 20 35 50 40 30. What is the root, and what is the preorder?**
+
+- Root: the last element of postorder, **30**.
+- Preorder: **30 20 10 25 40 35 50**.
 
 ### Deletion problems
 
-**Q36.** In the Q31 tree, delete 3 using the inorder successor. → Successor of 3 is 4 (minimum of the subtree rooted at 6). Copy 4 into 3's node and delete the old leaf 4. New left subtree of 8: 4 with children 1 and 6, and 6 keeps only its right child, 7.
+**Q36. In the Q31 tree, delete 3 using the inorder successor.**
 
-**Q37.** In the Q31 tree, delete 10. → 10 has one child (14): link 8's right pointer to 14. 14 keeps its left child, 13.
+- The successor of 3 is **4**, the minimum of the subtree rooted at 6.
+- Copy 4 into 3's node.
+- Delete the old leaf 4.
+- New left subtree of 8: 4, with children 1 and 6. 6 keeps only its right child, 7.
 
-**Q38.** In the Q31 tree, delete 8 (the root) using the inorder predecessor. → Predecessor = maximum of the left subtree = 7. Copy 7 into the root, delete the old leaf 7.
+**Q37. In the Q31 tree, delete 10.**
+
+- 10 has one child, 14.
+- Link 8's right pointer directly to 14.
+- 14 keeps its left child, 13.
+
+**Q38. In the Q31 tree, delete 8 (the root) using the inorder predecessor.**
+
+- The predecessor is the maximum of the left subtree: **7**.
+- Copy 7 into the root.
+- Delete the old leaf 7.
 
 ### Pseudocode and algorithm problems
 
-**Q39.** Write a recursive algorithm to find the maximum key in a BST. → If `RIGHT[T] = NULL` return `INFO[T]`, else return `MAX(RIGHT[T])`.
+**Q39. Write a recursive algorithm to find the maximum key in a BST.**
 
-**Q40.** Write an algorithm to count the nodes of a BST whose keys lie in `[a, b]`. → Like `countLess`: if key < a, recurse right only; if key > b, recurse left only; otherwise count 1 and recurse on both sides.
+```text
+MAX(T)
+1. If RIGHT[T] = NULL, return INFO[T].
+2. Else return MAX(RIGHT[T]).
+```
 
-**Q41.** Write an algorithm to check whether a binary tree is a BST. → Pass bounds: `ISBST(T, LOW, HIGH)` returns true for NULL, false if `INFO[T] ≤ LOW` or `INFO[T] ≥ HIGH`, otherwise `ISBST(LEFT, LOW, INFO[T]) AND ISBST(RIGHT, INFO[T], HIGH)`. Explain why checking only children is wrong (see the [validate BST example](/posts/bst-interview-questions/#5-validate-a-bst)).
+**Q40. Write an algorithm to count the nodes of a BST whose keys lie in `[a, b]`.**
+
+Work like `countLess` in Q8:
+
+- If the tree is empty, return 0.
+- If key < a, recurse on the right subtree only.
+- If key > b, recurse on the left subtree only.
+- Otherwise, count 1 and recurse on both sides.
+
+**Q41. Write an algorithm to check whether a binary tree is a BST.**
+
+Pass the allowed range down the tree:
+
+```text
+ISBST(T, LOW, HIGH)
+1. If T = NULL, return TRUE.
+2. If INFO[T] ≤ LOW or INFO[T] ≥ HIGH, return FALSE.
+3. Return ISBST(LEFT[T], LOW, INFO[T]) AND ISBST(RIGHT[T], INFO[T], HIGH).
+```
+
+Start with `ISBST(ROOT, −∞, +∞)`. Also explain why checking only a node's children is wrong (see the [validate BST example](/posts/bst-interview-questions/#5-validate-a-bst)).
 
 ### Viva questions
 

@@ -42,7 +42,12 @@ Tree questions in a Data Structures course follow a small number of patterns: **
 
 ### Q1. Define a tree with an example
 
-**Model answer.** A tree is a finite set of one or more nodes such that (i) there is one specially designated node called the **root**, and (ii) the remaining nodes are partitioned into $n \ge 0$ disjoint sets $T_1, T_2, \ldots, T_n$, each of which is itself a tree, called a **subtree** of the root. Equivalently, a tree is a connected graph with no cycles; a tree with $n$ nodes has $n - 1$ edges.
+**Model answer.** A tree is a finite set of one or more nodes such that:
+
+1. There is one specially designated node called the **root**.
+2. The remaining nodes are partitioned into $n \ge 0$ disjoint sets $T_1, T_2, \ldots, T_n$. Each of these is itself a tree, called a **subtree** of the root.
+
+Equivalently, a tree is a connected graph with no cycles. A tree with $n$ nodes has $n - 1$ edges.
 
 *Example:* the exam tree above, with root A and subtrees rooted at B and C. A real-world example is a folder hierarchy.
 
@@ -76,7 +81,11 @@ Tree questions in a Data Structures course follow a small number of patterns: **
   alt="Five binary trees: full but not complete, complete but not full, perfect, balanced but not complete, and skewed."
 />
 
-**Is the exam tree full?** No: C and D have one child each. **Complete?** No: D has no left child while nodes exist further right on the next level. **Perfect?** No.
+**Applying this to the exam tree:**
+
+- **Full?** No. C and D have one child each.
+- **Complete?** No. D has no left child, while nodes exist further right on the next level.
+- **Perfect?** No.
 
 > Some older textbooks use "full binary tree" to mean what this table calls **perfect**. If your course textbook does, follow it, and mention the alternative name in one line.
 
@@ -86,11 +95,18 @@ With levels numbered from 0 at the root and height $h$ in edges:
 
 1. The maximum number of nodes on level $i$ is $2^i$.
 2. The maximum number of nodes in a binary tree of height $h$ is $2^{h+1} - 1$.
-3. For any non-empty binary tree, $n_0 = n_2 + 1$, where $n_0$ = number of leaves and $n_2$ = number of nodes with two children. *Check on the exam tree:* leaves E, G, H, I give $n_0 = 4$; nodes with two children A, B, F give $n_2 = 3$. ✓
+3. For any non-empty binary tree, $n_0 = n_2 + 1$, where $n_0$ = number of leaves and $n_2$ = number of nodes with two children.
+   - *Check on the exam tree:* leaves E, G, H, I give $n_0 = 4$.
+   - Nodes with two children A, B, F give $n_2 = 3$. ✓
 4. A binary tree with $n$ nodes has exactly $n - 1$ edges and $n + 1$ null links.
 5. The minimum height of a binary tree with $n$ nodes is $\lceil \log_2(n+1) \rceil - 1$.
 
-**Proof of property 3 (a common 4–5 mark question).** Let $n_1$ be the number of nodes with one child. Total nodes $n = n_0 + n_1 + n_2$. Every node except the root has exactly one incoming edge, so edges $= n - 1$. Counting edges from the parent side, edges $= n_1 + 2n_2$. Therefore $n_0 + n_1 + n_2 - 1 = n_1 + 2n_2$, which gives $n_0 = n_2 + 1$.
+**Proof of property 3 (a common 4–5 mark question).**
+
+1. Let $n_1$ be the number of nodes with one child. Total nodes: $n = n_0 + n_1 + n_2$.
+2. Every node except the root has exactly one incoming edge, so edges $= n - 1$.
+3. Counting edges from the parent side, edges $= n_1 + 2n_2$.
+4. Therefore $n_0 + n_1 + n_2 - 1 = n_1 + 2n_2$, which gives $n_0 = n_2 + 1$. ∎
 
 ### Binary tree representations
 
@@ -105,7 +121,13 @@ struct Node {
 };
 ```
 
-**2. Sequential (array) representation.** Store the root at index 1; for a node at index $k$, the left child is at $2k$, the right child at $2k + 1$, and the parent at $\lfloor k/2 \rfloor$. (With 0-based indexing: $2k + 1$, $2k + 2$, $\lfloor (k-1)/2 \rfloor$.)
+**2. Sequential (array) representation.** Store the root at index 1. For a node at index $k$:
+
+- left child at $2k$
+- right child at $2k + 1$
+- parent at $\lfloor k/2 \rfloor$
+
+(With 0-based indexing: $2k + 1$, $2k + 2$ and $\lfloor (k-1)/2 \rfloor$.)
 
 The exam tree in a 1-based array:
 
@@ -113,7 +135,10 @@ The exam tree in a 1-based array:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Value | A | B | C | D | E | F | – | – | G | – | – | H | I |
 
-G is the right child of D (index 4), so it sits at $2 \cdot 4 + 1 = 9$. H and I are the children of F (index 6), at 12 and 13. Thirteen slots hold nine nodes; for a skewed tree the waste grows exponentially, which is the main disadvantage of the array method. For a **complete** tree there are no gaps at all, which is why heaps use it.
+- G is the right child of D (index 4), so it sits at $2 \cdot 4 + 1 = 9$.
+- H and I are the children of F (index 6), so they sit at 12 and 13.
+- Thirteen slots hold nine nodes. For a skewed tree the waste grows exponentially, which is the main disadvantage of the array method.
+- A **complete** tree has no gaps at all, which is why heaps use this method.
 
 | | Linked | Array |
 | --- | --- | --- |
@@ -144,7 +169,11 @@ postorder(B) = G D E B, then postorder(C) = H I F C, then A.
 
 **Level order:** **A B C D E F G H I**
 
-Quick self-checks: preorder starts with the root, postorder ends with the root, and in inorder every left-subtree node comes before A and every right-subtree node after it.
+**Quick self-checks:**
+
+- Preorder starts with the root.
+- Postorder ends with the root.
+- In inorder, every left-subtree node comes before A, and every right-subtree node comes after it.
 
 <TraversalPlayer
   tree={["A", "B", "C", "D", "E", "F", null, null, "G", null, null, "H", "I"]}
@@ -165,13 +194,20 @@ Operators are internal nodes, operands are leaves.
 - **Inorder** gives infix (without brackets): `a + b * c - d`, so you must add brackets for each subtree to keep the meaning: `(a + b) * (c - d)`
 - **Postorder** gives postfix (reverse Polish) notation: `a b + c d - *`
 
-To evaluate postfix, use a [stack](/posts/understanding-stack-in-cpp/): push operands; on an operator, pop two, apply, push the result.
+To evaluate postfix, use a [stack](/posts/understanding-stack-in-cpp/):
+
+- Push each operand.
+- On an operator, pop two operands, apply the operator, and push the result.
 
 ---
 
 ## Part 3: Construct a Binary Tree From Traversals
 
-**Rule to remember:** preorder or postorder tells you **which node is the root**; inorder tells you **which nodes are on its left and right**. So you need **inorder plus one of the other two** (with distinct values). Preorder + postorder alone is not enough in general.
+**Rule to remember:**
+
+- Preorder or postorder tells you **which node is the root**.
+- Inorder tells you **which nodes are on its left and right**.
+- So you need **inorder plus one of the other two** (with distinct values). Preorder + postorder alone is not enough in general.
 
 ### Q4. Construct the binary tree whose preorder is `A B D E C F G` and inorder is `D B E A F C G`.
 
@@ -192,7 +228,10 @@ To evaluate postfix, use a [stack](/posts/understanding-stack-in-cpp/): push ope
   alt="The tree built from the postorder D E B F G C A and inorder D B E A F C G: root A with children B and C, B with children D and E, C with children F and G."
 />
 
-The **last** postorder element is the root (A). Split inorder at A as before. Process postorder **from the right**: the element before A (C) is the root of the **right** subtree, so build the right subtree first. Same tree as Q4, which is a good way to see that both methods agree.
+1. The **last** postorder element is the root (A).
+2. Split inorder at A, as before.
+3. Process postorder **from the right**: the element before A (C) is the root of the **right** subtree, so build the right subtree first.
+4. The result is the same tree as Q4, which shows that both methods agree.
 
 ### Q6. Construct the tree from preorder `A B D G E C F H I` and inorder `D G B E A H F I C`.
 
@@ -500,7 +539,8 @@ Height = 3, nodes = 9, leaves = 4, internal = 5
 | 7 | `inorder(3)`: **print 3**; return | 1 | 4 2 5 1 3 |
 | 8 | 1 returns | (empty) | **4 2 5 1 3** |
 
-The maximum stack depth is 3 (calls for 1, 2 and 4 or 5), plus the NULL calls, which return immediately. This is why the space complexity is $O(h)$.
+- The maximum stack depth is 3 (calls for 1, 2 and then 4 or 5), plus the NULL calls, which return immediately.
+- This is why the space complexity is $O(h)$.
 
 ### Q8. What does `fun(root)` print for the exam tree? What does `mystery(root)` return?
 
@@ -523,7 +563,10 @@ int mystery(Node* t) {
 }
 ```
 
-**Answer.** `fun` is **reverse inorder** (Right, Root, Left), so it prints the inorder sequence backwards: **C I F H A E B G D**. `mystery` adds 1 for every node where exactly one child is null, so it counts nodes with **exactly one child**: C and D → **2**.
+**Answer.**
+
+- `fun` is **reverse inorder** (Right, Root, Left), so it prints the inorder sequence backwards: **C I F H A E B G D**.
+- `mystery` adds 1 for every node where exactly one child is null, so it counts nodes with **exactly one child**: C and D → **2**.
 
 You can verify both with this program:
 
@@ -602,7 +645,10 @@ mystery = 2
 | Build from pre + in (hash map) | $O(n)$ | $O(n)$ | Index lookup in $O(1)$ |
 
 **Writing the recurrence** (often asked for 2–3 marks). For a traversal on a tree whose left subtree has $k$ nodes:
-$T(n) = T(k) + T(n - k - 1) + c$, with $T(0) = c$. Each node contributes a constant amount of work, so by induction $T(n) = O(n)$. Height $h$ ranges from $\log_2 n$ (balanced) to $n - 1$ (skewed), so the space is between $O(\log n)$ and $O(n)$.
+- Recurrence: $T(n) = T(k) + T(n - k - 1) + c$, with $T(0) = c$.
+- Each node contributes a constant amount of work, so by induction $T(n) = O(n)$.
+- Space is $O(h)$, and the height $h$ ranges from $\log_2 n$ (balanced) to $n - 1$ (skewed).
+- So the space is between $O(\log n)$ and $O(n)$.
 
 ---
 
@@ -638,23 +684,43 @@ All questions are **representative exam-style questions** (see the note at the t
 
 ### Medium questions (3–5 marks)
 
-**Q21. Differentiate between a complete and a full binary tree with diagrams.** Use the table in Part 1, draw the "full (not complete)" and "complete (not full)" trees from the types diagram, and state that a perfect tree is both.
+**Q21. Differentiate between a complete and a full binary tree with diagrams.**
 
-**Q22. Write the preorder, inorder and postorder of the exam tree.** See Part 2: `A B D G E C F H I`, `D G B E A H F I C`, `G D E B H I F C A`.
+- Use the comparison table from Q2 in Part 1.
+- Draw the "full (not complete)" and "complete (not full)" trees from the types diagram.
+- State that a perfect tree is both full and complete.
 
-**Q23. Prove that $n_0 = n_2 + 1$.** See the proof under "Properties of binary trees".
+**Q22. Write the preorder, inorder and postorder of the exam tree.**
 
-**Q24. Represent the exam tree using the array method and state one disadvantage.** See the array table in Part 1. Disadvantage: wasted slots (13 slots for 9 nodes here; exponential waste for skewed trees).
+- Preorder: `A B D G E C F H I`
+- Inorder: `D G B E A H F I C`
+- Postorder: `G D E B H I F C A`
 
-**Q25. Draw the expression tree for `(a + b) * (c - d)` and write its prefix and postfix forms.** Prefix `* + a b - c d`, postfix `a b + c d - *`.
+**Q23. Prove that $n_0 = n_2 + 1$.**
 
-**Q26. Write a recursive function to count the leaf nodes of a binary tree and state its complexity.** See `LEAVES(T)` in Part 4; $O(n)$ time, $O(h)$ space.
+See the proof under "Properties of binary trees" in Part 1.
+
+**Q24. Represent the exam tree using the array method and state one disadvantage.**
+
+- Representation: see the array table in Part 1.
+- Disadvantage: wasted slots. Here 13 slots hold 9 nodes, and for skewed trees the waste grows exponentially.
+
+**Q25. Draw the expression tree for `(a + b) * (c - d)` and write its prefix and postfix forms.**
+
+- Prefix: `* + a b - c d`
+- Postfix: `a b + c d - *`
+
+**Q26. Write a recursive function to count the leaf nodes of a binary tree and state its complexity.**
+
+- Algorithm: `LEAVES(T)` in Part 4.
+- Time: $O(n)$. Space: $O(h)$.
 
 ### Broad questions (5–10 marks)
 
 **Q27. (a) Construct the binary tree from preorder `A B D E C F G` and inorder `D B E A F C G`. (b) Write its postorder.**
 
-(a) See Q4 in Part 3. (b) **D E B F G C A**.
+- (a) See Q4 in Part 3.
+- (b) Postorder: **D E B F G C A**.
 
 **Q28. Write a non-recursive algorithm for inorder traversal. Trace it on the exam tree, showing the stack after each visit.**
 
@@ -674,17 +740,27 @@ Algorithm: `ITERATIVE-INORDER` in Part 4. Trace (stack shown bottom → top **af
 
 Output: `D G B E A H F I C`.
 
-**Q29. Explain the linked and sequential representations of a binary tree. Compare them with respect to memory, insertion and parent lookup.** Part 1, "Binary tree representations".
+**Q29. Explain the linked and sequential representations of a binary tree. Compare them with respect to memory, insertion and parent lookup.**
 
-**Q30. Write recursive algorithms for preorder, inorder and postorder. Derive their time and space complexity.** Part 4 and Part 6.
+See "Binary tree representations" in Part 1.
+
+**Q30. Write recursive algorithms for preorder, inorder and postorder. Derive their time and space complexity.**
+
+- Algorithms: Part 4.
+- Complexity: Part 6.
 
 ### Output tracing questions
 
-**Q31.** Trace `inorder(1)` on `1(2(4, 5), 3)`. → `4 2 5 1 3` (table in Part 5).
+**Q31. Trace `inorder(1)` on `1(2(4, 5), 3)`.**
 
-**Q32.** Output of `fun` and `mystery` on the exam tree. → `C I F H A E B G D` and `2`.
+`4 2 5 1 3` (see the table for Q7 in Part 5).
 
-**Q33.** What does this print for the exam tree?
+**Q32. What are the outputs of `fun` and `mystery` on the exam tree?**
+
+- `fun` prints `C I F H A E B G D`.
+- `mystery` returns `2`.
+
+**Q33. What does this print for the exam tree?**
 
 ```cpp nocompile
 void g(Node* t, int depth) {
@@ -704,25 +780,55 @@ It prints the nodes at depth 2 in left-to-right order: **D E F**.
 
 ### Diagram-based questions
 
-**Q34.** From the exam tree diagram, list: (a) siblings of D, (b) ancestors of I, (c) the subtree rooted at C, (d) the height of B.
+**Q34. From the exam tree diagram, list: (a) siblings of D, (b) ancestors of I, (c) the subtree rooted at C, (d) the height of B.**
 
-(a) E. (b) A, C, F. (c) C, F, H, I. (d) 2 (B–D–G).
+- (a) E
+- (b) A, C, F
+- (c) C, F, H, I
+- (d) 2 (path B–D–G)
 
-**Q35.** Draw the binary tree with level-order array (1-based) `[1: P, 2: Q, 3: R, 4: –, 5: S, 6: T]` and write its inorder.
+**Q35. Draw the binary tree with level-order array (1-based) `[1: P, 2: Q, 3: R, 4: –, 5: S, 6: T]` and write its inorder.**
 
-P has children Q (2) and R (3); Q has only a right child S (5); R has a left child T (6). Inorder: **Q S P T R**.
+- P has children Q (index 2) and R (index 3).
+- Q has only a right child, S (index 5).
+- R has a left child, T (index 6).
+- Inorder: **Q S P T R**
 
-**Q36.** Is the exam tree height-balanced? Check every node.
+**Q36. Is the exam tree height-balanced? Check every node.**
 
-At D: left height −1, right 0 ✓. At B: left 1 (D–G), right 0 ✓. At F: 0, 0 ✓. At C: left 1, right −1 → difference 2 ✗. **Not balanced** (fails at C).
+- At D: left height −1, right 0 ✓
+- At B: left 1 (D–G), right 0 ✓
+- At F: left 0, right 0 ✓
+- At C: left 1, right −1 → difference 2 ✗
+
+**Not balanced** (it fails at C).
 
 ### Algorithm-writing questions
 
-**Q37.** Write an algorithm to find the height of a binary tree. → `HEIGHT(T)` in Part 4.
+**Q37. Write an algorithm to find the height of a binary tree.**
 
-**Q38.** Write an algorithm to count internal nodes. → `COUNT(T) − LEAVES(T)`, or directly: return 0 for NULL and for a leaf; otherwise 1 + INTERNAL(left) + INTERNAL(right).
+See `HEIGHT(T)` in Part 4.
 
-**Q39.** Write an algorithm for level-order traversal. → Use a queue: enqueue the root; repeatedly dequeue a node, visit it, and enqueue its non-null children. See [level order](/posts/tree-binary-tree-traversals/#level-order-traversal-brief-introduction).
+**Q38. Write an algorithm to count internal nodes.**
+
+Either compute `COUNT(T) − LEAVES(T)`, or count directly:
+
+```text
+INTERNAL(T)
+1. If T = NULL, return 0.
+2. If LEFT[T] = NULL and RIGHT[T] = NULL, return 0.   // a leaf
+3. Return 1 + INTERNAL(LEFT[T]) + INTERNAL(RIGHT[T]).
+```
+
+**Q39. Write an algorithm for level-order traversal.**
+
+Use a queue:
+
+1. Enqueue the root.
+2. While the queue is not empty, dequeue a node and visit it.
+3. Enqueue its non-null children (left, then right).
+
+See [level order](/posts/tree-binary-tree-traversals/#level-order-traversal-brief-introduction).
 
 ### Viva questions (short oral answers)
 
