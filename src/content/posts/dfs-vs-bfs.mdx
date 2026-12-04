@@ -128,13 +128,17 @@ Graph undirected(int n, const vector<pair<int, int>>& edges) {
         adj[u].push_back(v);
         adj[v].push_back(u);
     }
-    for (auto& list : adj) sort(list.begin(), list.end()); // visit smaller neighbours first
+    for (auto& list : adj) {
+        sort(list.begin(), list.end()); // visit smaller neighbours first
+    }
     return adj;
 }
 
 Graph directed(int n, const vector<pair<int, int>>& edges) {
     Graph adj(n);
-    for (auto [u, v] : edges) adj[u].push_back(v);
+    for (auto [u, v] : edges) {
+        adj[u].push_back(v);
+    }
     return adj;
 }
 
@@ -142,8 +146,11 @@ Graph directed(int n, const vector<pair<int, int>>& edges) {
 void dfsRecursive(int u, const Graph& adj, vector<bool>& visited, vector<int>& order) {
     visited[u] = true;
     order.push_back(u);
-    for (int v : adj[u])
-        if (!visited[v]) dfsRecursive(v, adj, visited, order);
+    for (int v : adj[u]) {
+        if (!visited[v]) {
+            dfsRecursive(v, adj, visited, order);
+        }
+    }
 }
 
 // ---------- DFS using an explicit stack ----------
@@ -155,11 +162,16 @@ vector<int> dfsIterative(int start, const Graph& adj) {
     while (!st.empty()) {
         int u = st.top();
         st.pop();
-        if (visited[u]) continue;            // stale duplicate entry
+        if (visited[u]) {
+            continue;            // stale duplicate entry
+        }
         visited[u] = true;                   // mark when popped
         order.push_back(u);
-        for (auto it = adj[u].rbegin(); it != adj[u].rend(); ++it)
-            if (!visited[*it]) st.push(*it); // reverse, so the smallest is popped first
+        for (auto it = adj[u].rbegin(); it != adj[u].rend(); ++it) {
+            if (!visited[*it]) {
+                st.push(*it); // reverse, so the smallest is popped first
+            }
+        }
     }
     return order;
 }
@@ -206,8 +218,12 @@ vector<int> shortestPath(int source, int target, const Graph& adj, vector<int>& 
         }
     }
     vector<int> path;
-    if (dist[target] == -1) return path;     // unreachable
-    for (int v = target; v != -1; v = parent[v]) path.push_back(v);
+    if (dist[target] == -1) {
+        return path;     // unreachable
+    }
+    for (int v = target; v != -1; v = parent[v]) {
+        path.push_back(v);
+    }
     reverse(path.begin(), path.end());
     return path;
 }
@@ -231,7 +247,9 @@ bool cycleFrom(int u, int parent, const Graph& adj, vector<bool>& visited) {
     visited[u] = true;
     for (int v : adj[u]) {
         if (!visited[v]) {
-            if (cycleFrom(v, u, adj, visited)) return true;
+            if (cycleFrom(v, u, adj, visited)) {
+                return true;
+            }
         } else if (v != parent) {
             return true;                     // visited neighbour that isn't the edge we came from
         }
@@ -240,8 +258,11 @@ bool cycleFrom(int u, int parent, const Graph& adj, vector<bool>& visited) {
 }
 bool hasCycleUndirected(const Graph& adj) {
     vector<bool> visited(adj.size(), false);
-    for (int u = 0; u < (int)adj.size(); ++u)
-        if (!visited[u] && cycleFrom(u, -1, adj, visited)) return true;
+    for (int u = 0; u < (int)adj.size(); ++u) {
+        if (!visited[u] && cycleFrom(u, -1, adj, visited)) {
+            return true;
+        }
+    }
     return false;
 }
 
@@ -249,22 +270,31 @@ bool hasCycleUndirected(const Graph& adj) {
 bool directedCycleFrom(int u, const Graph& adj, vector<int>& color) {
     color[u] = 1;                            // gray: on the current DFS path
     for (int v : adj[u]) {
-        if (color[v] == 1) return true;      // back edge to the current path
-        if (color[v] == 0 && directedCycleFrom(v, adj, color)) return true;
+        if (color[v] == 1) {
+            return true;      // back edge to the current path
+        }
+        if (color[v] == 0 && directedCycleFrom(v, adj, color)) {
+            return true;
+        }
     }
     color[u] = 2;                            // black: fully explored
     return false;
 }
 bool hasCycleDirected(const Graph& adj) {
     vector<int> color(adj.size(), 0);        // white: unvisited
-    for (int u = 0; u < (int)adj.size(); ++u)
-        if (color[u] == 0 && directedCycleFrom(u, adj, color)) return true;
+    for (int u = 0; u < (int)adj.size(); ++u) {
+        if (color[u] == 0 && directedCycleFrom(u, adj, color)) {
+            return true;
+        }
+    }
     return false;
 }
 
 void print(const char* label, const vector<int>& values) {
     cout << label;
-    for (int x : values) cout << x << ' ';
+    for (int x : values) {
+        cout << x << ' ';
+    }
     cout << '\n';
 }
 
@@ -318,8 +348,11 @@ Directed 0->1, 0->2, 1->2 has a cycle: no
 void dfsRecursive(int u, const Graph& adj, vector<bool>& visited, vector<int>& order) {
     visited[u] = true;
     order.push_back(u);
-    for (int v : adj[u])
-        if (!visited[v]) dfsRecursive(v, adj, visited, order);
+    for (int v : adj[u]) {
+        if (!visited[v]) {
+            dfsRecursive(v, adj, visited, order);
+        }
+    }
 }
 ```
 

@@ -123,26 +123,44 @@ For the tree `1(2(4, 5(7)), 3(-, 6))`: preorder `1 2 4 5 7 3 6`, inorder `4 2 7 
 
 ```cpp
 void preorderHelper(TreeNode* node, vector<int>& out) {
-    if (!node) return;
+    if (!node) {
+        return;
+    }
     out.push_back(node->val);
     preorderHelper(node->left, out);
     preorderHelper(node->right, out);
 }
 void inorderHelper(TreeNode* node, vector<int>& out) {
-    if (!node) return;
+    if (!node) {
+        return;
+    }
     inorderHelper(node->left, out);
     out.push_back(node->val);
     inorderHelper(node->right, out);
 }
 void postorderHelper(TreeNode* node, vector<int>& out) {
-    if (!node) return;
+    if (!node) {
+        return;
+    }
     postorderHelper(node->left, out);
     postorderHelper(node->right, out);
     out.push_back(node->val);
 }
-vector<int> preorderTraversal(TreeNode* root) { vector<int> out; preorderHelper(root, out); return out; }
-vector<int> inorderTraversal(TreeNode* root) { vector<int> out; inorderHelper(root, out); return out; }
-vector<int> postorderTraversal(TreeNode* root) { vector<int> out; postorderHelper(root, out); return out; }
+vector<int> preorderTraversal(TreeNode* root) {
+    vector<int> out;
+    preorderHelper(root, out);
+    return out;
+}
+vector<int> inorderTraversal(TreeNode* root) {
+    vector<int> out;
+    inorderHelper(root, out);
+    return out;
+}
+vector<int> postorderTraversal(TreeNode* root) {
+    vector<int> out;
+    postorderHelper(root, out);
+    return out;
+}
 ```
 
 **The common follow-up: "now do inorder without recursion."** Simulate the call stack. Push nodes while going left; when you cannot go further left, pop, visit, and move to the right child.
@@ -182,7 +200,9 @@ Interviewers ask this as "height" or "maximum depth"; it is the same problem, us
 
 ```cpp
 int maxDepth(TreeNode* root) {
-    if (!root) return 0;
+    if (!root) {
+        return 0;
+    }
     return 1 + max(maxDepth(root->left), maxDepth(root->right));
 }
 ```
@@ -200,7 +220,9 @@ int maxDepth(TreeNode* root) {
 
 ```cpp
 int countNodes(TreeNode* root) {
-    if (!root) return 0;
+    if (!root) {
+        return 0;
+    }
     return 1 + countNodes(root->left) + countNodes(root->right);
 }
 ```
@@ -213,8 +235,12 @@ A leaf has **both** children null.
 
 ```cpp
 int countLeaves(TreeNode* root) {
-    if (!root) return 0;
-    if (!root->left && !root->right) return 1;
+    if (!root) {
+        return 0;
+    }
+    if (!root->left && !root->right) {
+        return 1;
+    }
     return countLeaves(root->left) + countLeaves(root->right);
 }
 ```
@@ -227,7 +253,9 @@ The tree is **not** a BST, so the maximum can be anywhere. Check all nodes.
 
 ```cpp
 int findMax(TreeNode* root) {
-    if (!root) return INT_MIN; // identity for max; callers should check for an empty tree
+    if (!root) {
+        return INT_MIN; // identity for max; callers should check for an empty tree
+    }
     return max({root->val, findMax(root->left), findMax(root->right)});
 }
 ```
@@ -238,8 +266,12 @@ $O(n)$ time. **Follow-up:** in a BST it is just the rightmost node, $O(h)$.
 
 ```cpp
 bool containsValue(TreeNode* root, int target) {
-    if (!root) return false;
-    if (root->val == target) return true;
+    if (!root) {
+        return false;
+    }
+    if (root->val == target) {
+        return true;
+    }
     return containsValue(root->left, target) || containsValue(root->right, target);
 }
 ```
@@ -254,7 +286,9 @@ $O(n)$ time worst case; `||` short-circuits, so the right subtree is skipped onc
 
 ```cpp
 bool isSameTree(TreeNode* p, TreeNode* q) {
-    if (!p || !q) return p == q; // both null: true; exactly one null: false
+    if (!p || !q) {
+        return p == q; // both null: true; exactly one null: false
+    }
     return p->val == q->val && isSameTree(p->left, q->left) && isSameTree(p->right, q->right);
 }
 ```
@@ -272,7 +306,9 @@ $O(\min(n_1, n_2))$ time. **Follow-up:** "Is `t` a subtree of `s`?" Call `isSame
 
 ```cpp
 TreeNode* invertTree(TreeNode* root) {
-    if (!root) return nullptr;
+    if (!root) {
+        return nullptr;
+    }
     swap(root->left, root->right);
     invertTree(root->left);
     invertTree(root->right);
@@ -299,7 +335,9 @@ Level order changes from `4 2 7 1 3 6 9` to `4 7 2 9 6 3 1`. $O(n)$ time, $O(h)$
 
 ```cpp
 bool isMirror(TreeNode* a, TreeNode* b) {
-    if (!a || !b) return a == b;
+    if (!a || !b) {
+        return a == b;
+    }
     return a->val == b->val && isMirror(a->left, b->right) && isMirror(a->right, b->left);
 }
 bool isSymmetric(TreeNode* root) {
@@ -319,7 +357,9 @@ $O(n)$ time, $O(h)$ space. **Follow-up:** iterative version with a queue holding
 
 ```cpp
 int depthAndDiameter(TreeNode* node, int& best) {
-    if (!node) return 0;
+    if (!node) {
+        return 0;
+    }
     int left = depthAndDiameter(node->left, best);
     int right = depthAndDiameter(node->right, best);
     best = max(best, left + right);  // longest path bending at this node
@@ -342,12 +382,20 @@ int diameterOfBinaryTree(TreeNode* root) {
 
 ```cpp
 int balancedHeight(TreeNode* node) {
-    if (!node) return 0;
+    if (!node) {
+        return 0;
+    }
     int left = balancedHeight(node->left);
-    if (left == -1) return -1;
+    if (left == -1) {
+        return -1;
+    }
     int right = balancedHeight(node->right);
-    if (right == -1) return -1;
-    if (abs(left - right) > 1) return -1;
+    if (right == -1) {
+        return -1;
+    }
+    if (abs(left - right) > 1) {
+        return -1;
+    }
     return 1 + max(left, right);
 }
 bool isBalanced(TreeNode* root) {
@@ -366,7 +414,9 @@ $O(n)$ time, $O(h)$ space. **Common wrong answer:** checking only the root's two
 ```cpp
 vector<vector<int>> levelOrder(TreeNode* root) {
     vector<vector<int>> levels;
-    if (!root) return levels;
+    if (!root) {
+        return levels;
+    }
     queue<TreeNode*> q;
     q.push(root);
     while (!q.empty()) {
@@ -376,8 +426,12 @@ vector<vector<int>> levelOrder(TreeNode* root) {
             TreeNode* node = q.front();
             q.pop();
             level.push_back(node->val);
-            if (node->left) q.push(node->left);
-            if (node->right) q.push(node->right);
+            if (node->left) {
+                q.push(node->left);
+            }
+            if (node->right) {
+                q.push(node->right);
+            }
         }
         levels.push_back(level);
     }
@@ -404,10 +458,14 @@ $O(n)$ time, $O(w)$ space where $w$ is the maximum width. **Follow-ups:** zigzag
 
 ```cpp
 TreeNode* lowestCommonAncestor(TreeNode* root, TreeNode* p, TreeNode* q) {
-    if (!root || root == p || root == q) return root;
+    if (!root || root == p || root == q) {
+        return root;
+    }
     TreeNode* left = lowestCommonAncestor(root->left, p, q);
     TreeNode* right = lowestCommonAncestor(root->right, p, q);
-    if (left && right) return root; // p and q split here
+    if (left && right) {
+        return root; // p and q split here
+    }
     return left ? left : right;
 }
 ```
@@ -431,7 +489,9 @@ $O(n)$ time, $O(h)$ space. **Follow-ups:** what if `p` or `q` might be missing (
 ```cpp
 TreeNode* buildRange(const vector<int>& preorder, int& next,
                      const unordered_map<int, int>& indexInInorder, int lo, int hi) {
-    if (lo > hi) return nullptr;
+    if (lo > hi) {
+        return nullptr;
+    }
     int rootVal = preorder[next++];
     TreeNode* root = new TreeNode(rootVal);
     int mid = indexInInorder.at(rootVal);
@@ -441,7 +501,9 @@ TreeNode* buildRange(const vector<int>& preorder, int& next,
 }
 TreeNode* buildTree(const vector<int>& preorder, const vector<int>& inorder) {
     unordered_map<int, int> indexInInorder;
-    for (int i = 0; i < (int)inorder.size(); ++i) indexInInorder[inorder[i]] = i;
+    for (int i = 0; i < (int)inorder.size(); ++i) {
+        indexInInorder[inorder[i]] = i;
+    }
     int next = 0;
     return buildRange(preorder, next, indexInInorder, 0, (int)inorder.size() - 1);
 }
@@ -463,7 +525,10 @@ TreeNode* buildTree(const vector<int>& preorder, const vector<int>& inorder) {
 
 ```cpp
 void serializeHelper(TreeNode* node, string& out) {
-    if (!node) { out += "# "; return; }
+    if (!node) {
+        out += "# ";
+        return;
+    }
     out += to_string(node->val) + ' ';
     serializeHelper(node->left, out);
     serializeHelper(node->right, out);
@@ -475,7 +540,9 @@ string serialize(TreeNode* root) {
 }
 TreeNode* deserializeHelper(istringstream& in) {
     string token;
-    if (!(in >> token) || token == "#") return nullptr;
+    if (!(in >> token) || token == "#") {
+        return nullptr;
+    }
     TreeNode* node = new TreeNode(stoi(token));
     node->left = deserializeHelper(in);   // same order as serialize
     node->right = deserializeHelper(in);

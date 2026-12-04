@@ -233,9 +233,14 @@ struct Node {
 };
 
 Node* insert(Node* root, int key) {
-    if (root == nullptr) return new Node(key);
-    if (key < root->key) root->left = insert(root->left, key);
-    else if (key > root->key) root->right = insert(root->right, key);
+    if (root == nullptr) {
+        return new Node(key);
+    }
+    if (key < root->key) {
+        root->left = insert(root->left, key);
+    } else if (key > root->key) {
+        root->right = insert(root->right, key);
+    }
     return root;
 }
 
@@ -243,29 +248,47 @@ Node* insert(Node* root, int key) {
 bool search(Node* root, int key) {
     while (root != nullptr) {
         cout << root->key << ' ';
-        if (key == root->key) return true;
+        if (key == root->key) {
+            return true;
+        }
         root = (key < root->key) ? root->left : root->right;
     }
     return false;
 }
 
 Node* minNode(Node* root) {
-    while (root->left != nullptr) root = root->left;
+    while (root->left != nullptr) {
+        root = root->left;
+    }
     return root;
 }
 
 Node* maxNode(Node* root) {
-    while (root->right != nullptr) root = root->right;
+    while (root->right != nullptr) {
+        root = root->right;
+    }
     return root;
 }
 
 Node* deleteKey(Node* root, int key) {
-    if (root == nullptr) return nullptr;
-    if (key < root->key) root->left = deleteKey(root->left, key);
-    else if (key > root->key) root->right = deleteKey(root->right, key);
-    else {
-        if (root->left == nullptr) { Node* t = root->right; delete root; return t; }
-        if (root->right == nullptr) { Node* t = root->left; delete root; return t; }
+    if (root == nullptr) {
+        return nullptr;
+    }
+    if (key < root->key) {
+        root->left = deleteKey(root->left, key);
+    } else if (key > root->key) {
+        root->right = deleteKey(root->right, key);
+    } else {
+        if (root->left == nullptr) {
+            Node* t = root->right;
+            delete root;
+            return t;
+        }
+        if (root->right == nullptr) {
+            Node* t = root->left;
+            delete root;
+            return t;
+        }
         Node* succ = minNode(root->right);      // inorder successor
         root->key = succ->key;
         root->right = deleteKey(root->right, succ->key);
@@ -273,40 +296,91 @@ Node* deleteKey(Node* root, int key) {
     return root;
 }
 
-void inorder(Node* t)   { if (!t) return; inorder(t->left); cout << t->key << ' '; inorder(t->right); }
-void preorder(Node* t)  { if (!t) return; cout << t->key << ' '; preorder(t->left); preorder(t->right); }
-void postorder(Node* t) { if (!t) return; postorder(t->left); postorder(t->right); cout << t->key << ' '; }
+void inorder(Node* t) {
+    if (!t) {
+        return;
+    }
+    inorder(t->left);
+    cout << t->key << ' ';
+    inorder(t->right);
+}
+void preorder(Node* t) {
+    if (!t) {
+        return;
+    }
+    cout << t->key << ' ';
+    preorder(t->left);
+    preorder(t->right);
+}
+void postorder(Node* t) {
+    if (!t) {
+        return;
+    }
+    postorder(t->left);
+    postorder(t->right);
+    cout << t->key << ' ';
+}
 
 void levelOrder(Node* root) {
     queue<Node*> q;
-    if (root) q.push(root);
+    if (root) {
+        q.push(root);
+    }
     while (!q.empty()) {
-        Node* t = q.front(); q.pop();
+        Node* t = q.front();
+        q.pop();
         cout << t->key << ' ';
-        if (t->left) q.push(t->left);
-        if (t->right) q.push(t->right);
+        if (t->left) {
+            q.push(t->left);
+        }
+        if (t->right) {
+            q.push(t->right);
+        }
     }
 }
 
-int height(Node* t) { return t ? 1 + max(height(t->left), height(t->right)) : -1; }
+int height(Node* t) {
+    return t ? 1 + max(height(t->left), height(t->right)) : -1;
+}
 
 // Counts keys smaller than x, skipping right subtrees that cannot qualify.
 int countLess(Node* t, int x) {
-    if (t == nullptr) return 0;
-    if (t->key < x) return 1 + countLess(t->left, x) + countLess(t->right, x);
+    if (t == nullptr) {
+        return 0;
+    }
+    if (t->key < x) {
+        return 1 + countLess(t->left, x) + countLess(t->right, x);
+    }
     return countLess(t->left, x);
 }
 
-void destroy(Node* t) { if (!t) return; destroy(t->left); destroy(t->right); delete t; }
+void destroy(Node* t) {
+    if (!t) {
+        return;
+    }
+    destroy(t->left);
+    destroy(t->right);
+    delete t;
+}
 
 int main() {
     Node* root = nullptr;
-    for (int key : {45, 15, 79, 90, 10, 55, 12, 20, 50}) root = insert(root, key);
+    for (int key : {45, 15, 79, 90, 10, 55, 12, 20, 50}) {
+        root = insert(root, key);
+    }
 
-    cout << "Inorder:     "; inorder(root);    cout << '\n';
-    cout << "Preorder:    "; preorder(root);   cout << '\n';
-    cout << "Postorder:   "; postorder(root);  cout << '\n';
-    cout << "Level order: "; levelOrder(root); cout << '\n';
+    cout << "Inorder:     ";
+    inorder(root);
+    cout << '\n';
+    cout << "Preorder:    ";
+    preorder(root);
+    cout << '\n';
+    cout << "Postorder:   ";
+    postorder(root);
+    cout << '\n';
+    cout << "Level order: ";
+    levelOrder(root);
+    cout << '\n';
     cout << "Height = " << height(root) << ", min = " << minNode(root)->key
          << ", max = " << maxNode(root)->key << '\n';
 
@@ -319,7 +393,9 @@ int main() {
     cout << "countLess(root, 50) = " << countLess(root, 50) << '\n';
 
     root = insert(root, 60);
-    cout << "After inserting 60, inorder: "; inorder(root); cout << '\n';
+    cout << "After inserting 60, inorder: ";
+    inorder(root);
+    cout << '\n';
     root = deleteKey(root, 60); // undo, to continue with the original tree
 
     for (int key : {20, 10, 45}) {
@@ -357,8 +433,12 @@ After deleting 45, level order: 50 15 79 12 55 90
 
 ```cpp excerpt
 int countLess(Node* t, int x) {
-    if (t == nullptr) return 0;
-    if (t->key < x) return 1 + countLess(t->left, x) + countLess(t->right, x);
+    if (t == nullptr) {
+        return 0;
+    }
+    if (t->key < x) {
+        return 1 + countLess(t->left, x) + countLess(t->right, x);
+    }
     return countLess(t->left, x);
 }
 ```

@@ -124,8 +124,12 @@ Because each step moves one level down, the work is proportional to the height o
 ```cpp excerpt
 // Recursive search: returns the node holding key, or nullptr.
 Node* search(Node* root, int key) {
-    if (root == nullptr || root->key == key) return root; // base cases
-    if (key < root->key) return search(root->left, key);
+    if (root == nullptr || root->key == key) {
+        return root; // base cases
+    }
+    if (key < root->key) {
+        return search(root->left, key);
+    }
     return search(root->right, key);
 }
 ```
@@ -133,8 +137,9 @@ Node* search(Node* root, int key) {
 ```cpp excerpt
 // Iterative search: same path, no recursion, O(1) extra space.
 Node* searchIterative(Node* root, int key) {
-    while (root != nullptr && root->key != key)
+    while (root != nullptr && root->key != key) {
         root = (key < root->key) ? root->left : root->right;
+    }
     return root;
 }
 ```
@@ -153,11 +158,14 @@ Insert 65 into the tree that already holds 50, 30, 70, 20, 40, 60, 80: 65 > 50 â
 ```cpp excerpt
 // Recursive insert: returns the (possibly new) root of this subtree.
 Node* insert(Node* root, int key) {
-    if (root == nullptr) return new Node(key); // empty spot found: new leaf
-    if (key < root->key)
+    if (root == nullptr) {
+        return new Node(key); // empty spot found: new leaf
+    }
+    if (key < root->key) {
         root->left = insert(root->left, key);   // reconnect the left subtree
-    else if (key > root->key)
+    } else if (key > root->key) {
         root->right = insert(root->right, key); // reconnect the right subtree
+    }
     // key == root->key: duplicate, ignore it
     return root;
 }
@@ -170,18 +178,28 @@ The iterative version keeps a `parent` pointer, because when the loop ends at `n
 ```cpp excerpt
 Node* insertIterative(Node* root, int key) {
     Node* fresh = new Node(key);
-    if (root == nullptr) return fresh;
+    if (root == nullptr) {
+        return fresh;
+    }
 
     Node* parent = nullptr;
     Node* current = root;
     while (current != nullptr) {
         parent = current;
-        if (key < current->key) current = current->left;
-        else if (key > current->key) current = current->right;
-        else { delete fresh; return root; } // duplicate
+        if (key < current->key) {
+            current = current->left;
+        } else if (key > current->key) {
+            current = current->right;
+        } else { // duplicate
+            delete fresh;
+            return root;
+        }
     }
-    if (key < parent->key) parent->left = fresh;
-    else parent->right = fresh;
+    if (key < parent->key) {
+        parent->left = fresh;
+    } else {
+        parent->right = fresh;
+    }
     return root;
 }
 ```
@@ -234,7 +252,9 @@ Result: root 60, inorder `20 30 40 60 65 70 80`, still sorted.
 
 ```cpp excerpt
 Node* deleteNode(Node* root, int key) {
-    if (root == nullptr) return nullptr;              // key not found
+    if (root == nullptr) {
+        return nullptr;              // key not found
+    }
     if (key < root->key) {
         root->left = deleteNode(root->left, key);
     } else if (key > root->key) {
@@ -268,12 +288,16 @@ The minimum is the leftmost node (keep going left); the maximum is the rightmost
 
 ```cpp excerpt
 Node* findMin(Node* root) {
-    while (root != nullptr && root->left != nullptr) root = root->left;
+    while (root != nullptr && root->left != nullptr) {
+        root = root->left;
+    }
     return root;
 }
 
 Node* findMax(Node* root) {
-    while (root != nullptr && root->right != nullptr) root = root->right;
+    while (root != nullptr && root->right != nullptr) {
+        root = root->right;
+    }
     return root;
 }
 ```
@@ -325,7 +349,9 @@ Height is computed exactly as for any binary tree, in $O(n)$, because it needs e
 
 ```cpp excerpt
 int height(Node* root) {
-    if (root == nullptr) return -1; // edges convention: a single node has height 0
+    if (root == nullptr) {
+        return -1; // edges convention: a single node has height 0
+    }
     return 1 + max(height(root->left), height(root->right));
 }
 ```
@@ -339,8 +365,12 @@ The classic mistake is to check only that `left->key < node->key < right->key` a
 ```cpp excerpt
 // Every key in this subtree must be strictly between low and high.
 bool isBST(Node* root, long long low, long long high) {
-    if (root == nullptr) return true;
-    if (root->key <= low || root->key >= high) return false;
+    if (root == nullptr) {
+        return true;
+    }
+    if (root->key <= low || root->key >= high) {
+        return false;
+    }
     return isBST(root->left, low, root->key) &&
            isBST(root->right, root->key, high);
 }
@@ -356,7 +386,9 @@ Call it as `isBST(root, LLONG_MIN, LLONG_MAX)`. Using `long long` bounds avoids 
 
 ```cpp excerpt
 Node* buildBalanced(const vector<int>& sorted, int lo, int hi) {
-    if (lo > hi) return nullptr;
+    if (lo > hi) {
+        return nullptr;
+    }
     int mid = lo + (hi - lo) / 2;
     Node* root = new Node(sorted[mid]);
     root->left = buildBalanced(sorted, lo, mid - 1);
@@ -385,58 +417,82 @@ struct Node {
 
 // Recursive insert: returns the (possibly new) root of this subtree.
 Node* insert(Node* root, int key) {
-    if (root == nullptr) return new Node(key); // empty spot found: new leaf
-    if (key < root->key)
+    if (root == nullptr) {
+        return new Node(key); // empty spot found: new leaf
+    }
+    if (key < root->key) {
         root->left = insert(root->left, key);   // reconnect the left subtree
-    else if (key > root->key)
+    } else if (key > root->key) {
         root->right = insert(root->right, key); // reconnect the right subtree
+    }
     // key == root->key: duplicate, ignore it
     return root;
 }
 
 Node* insertIterative(Node* root, int key) {
     Node* fresh = new Node(key);
-    if (root == nullptr) return fresh;
+    if (root == nullptr) {
+        return fresh;
+    }
 
     Node* parent = nullptr;
     Node* current = root;
     while (current != nullptr) {
         parent = current;
-        if (key < current->key) current = current->left;
-        else if (key > current->key) current = current->right;
-        else { delete fresh; return root; } // duplicate
+        if (key < current->key) {
+            current = current->left;
+        } else if (key > current->key) {
+            current = current->right;
+        } else { // duplicate
+            delete fresh;
+            return root;
+        }
     }
-    if (key < parent->key) parent->left = fresh;
-    else parent->right = fresh;
+    if (key < parent->key) {
+        parent->left = fresh;
+    } else {
+        parent->right = fresh;
+    }
     return root;
 }
 
 // Recursive search: returns the node holding key, or nullptr.
 Node* search(Node* root, int key) {
-    if (root == nullptr || root->key == key) return root; // base cases
-    if (key < root->key) return search(root->left, key);
+    if (root == nullptr || root->key == key) {
+        return root; // base cases
+    }
+    if (key < root->key) {
+        return search(root->left, key);
+    }
     return search(root->right, key);
 }
 
 // Iterative search: same path, no recursion, O(1) extra space.
 Node* searchIterative(Node* root, int key) {
-    while (root != nullptr && root->key != key)
+    while (root != nullptr && root->key != key) {
         root = (key < root->key) ? root->left : root->right;
+    }
     return root;
 }
 
 Node* findMin(Node* root) {
-    while (root != nullptr && root->left != nullptr) root = root->left;
+    while (root != nullptr && root->left != nullptr) {
+        root = root->left;
+    }
     return root;
 }
 
 Node* findMax(Node* root) {
-    while (root != nullptr && root->right != nullptr) root = root->right;
+    while (root != nullptr && root->right != nullptr) {
+        root = root->right;
+    }
     return root;
 }
 
 Node* deleteNode(Node* root, int key) {
-    if (root == nullptr) return nullptr;              // key not found
+    if (root == nullptr) {
+        return nullptr;              // key not found
+    }
     if (key < root->key) {
         root->left = deleteNode(root->left, key);
     } else if (key > root->key) {
@@ -490,20 +546,28 @@ Node* predecessor(Node* root, int key) {
 }
 
 int height(Node* root) {
-    if (root == nullptr) return -1; // edges convention: a single node has height 0
+    if (root == nullptr) {
+        return -1; // edges convention: a single node has height 0
+    }
     return 1 + max(height(root->left), height(root->right));
 }
 
 // Every key in this subtree must be strictly between low and high.
 bool isBST(Node* root, long long low, long long high) {
-    if (root == nullptr) return true;
-    if (root->key <= low || root->key >= high) return false;
+    if (root == nullptr) {
+        return true;
+    }
+    if (root->key <= low || root->key >= high) {
+        return false;
+    }
     return isBST(root->left, low, root->key) &&
            isBST(root->right, root->key, high);
 }
 
 Node* buildBalanced(const vector<int>& sorted, int lo, int hi) {
-    if (lo > hi) return nullptr;
+    if (lo > hi) {
+        return nullptr;
+    }
     int mid = lo + (hi - lo) / 2;
     Node* root = new Node(sorted[mid]);
     root->left = buildBalanced(sorted, lo, mid - 1);
@@ -512,21 +576,27 @@ Node* buildBalanced(const vector<int>& sorted, int lo, int hi) {
 }
 
 void inorder(Node* root) {
-    if (root == nullptr) return;
+    if (root == nullptr) {
+        return;
+    }
     inorder(root->left);
     cout << root->key << ' ';
     inorder(root->right);
 }
 
 void preorder(Node* root) {
-    if (root == nullptr) return;
+    if (root == nullptr) {
+        return;
+    }
     cout << root->key << ' ';
     preorder(root->left);
     preorder(root->right);
 }
 
 void destroy(Node* root) {
-    if (root == nullptr) return;
+    if (root == nullptr) {
+        return;
+    }
     destroy(root->left);
     destroy(root->right);
     delete root;
@@ -534,7 +604,9 @@ void destroy(Node* root) {
 
 Node* buildExample() {
     Node* root = nullptr;
-    for (int key : {50, 30, 70, 20, 40, 60, 80, 65}) root = insert(root, key);
+    for (int key : {50, 30, 70, 20, 40, 60, 80, 65}) {
+        root = insert(root, key);
+    }
     return root;
 }
 
@@ -567,7 +639,9 @@ int main() {
 
     // Same keys, iterative insert: identical tree.
     Node* again = nullptr;
-    for (int key : {50, 30, 70, 20, 40, 60, 80, 65}) again = insertIterative(again, key);
+    for (int key : {50, 30, 70, 20, 40, 60, 80, 65}) {
+        again = insertIterative(again, key);
+    }
     cout << "Iterative insert preorder: ";
     preorder(again);
     cout << '\n';
@@ -583,13 +657,17 @@ int main() {
     vector<int> sorted = {1, 2, 3, 4, 5, 6, 7};
     Node* balanced = buildBalanced(sorted, 0, (int)sorted.size() - 1);
     Node* skewed = nullptr;
-    for (int key : sorted) skewed = insert(skewed, key);
+    for (int key : sorted) {
+        skewed = insert(skewed, key);
+    }
     cout << "Balanced from sorted array: height = " << height(balanced) << ", preorder = ";
     preorder(balanced);
     cout << '\n';
     cout << "Inserting 1..7 in order: height = " << height(skewed) << '\n';
 
-    for (Node* t : {root, again, bad, balanced, skewed}) destroy(t);
+    for (Node* t : {root, again, bad, balanced, skewed}) {
+        destroy(t);
+    }
 }
 ```
 

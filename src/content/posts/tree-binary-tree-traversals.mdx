@@ -202,7 +202,9 @@ Because every node was created with `new`, the program must `delete` them when i
 
 ```cpp excerpt
 void destroy(Node* root) {
-    if (root == nullptr) return;
+    if (root == nullptr) {
+        return;
+    }
     destroy(root->left);
     destroy(root->right);
     delete root; // children are already gone, so this is safe
@@ -233,7 +235,9 @@ struct Node {
 // Reads a tree in level order; -1 means "no child here".
 Node* buildLevelOrder() {
     int value;
-    if (!(cin >> value) || value == -1) return nullptr;
+    if (!(cin >> value) || value == -1) {
+        return nullptr;
+    }
 
     Node* root = new Node(value);
     queue<Node*> pending; // nodes whose children have not been read yet
@@ -244,7 +248,9 @@ Node* buildLevelOrder() {
         pending.pop();
 
         int leftValue, rightValue;
-        if (!(cin >> leftValue >> rightValue)) break; // input ended early
+        if (!(cin >> leftValue >> rightValue)) {
+            break; // input ended early
+        }
 
         if (leftValue != -1) {
             current->left = new Node(leftValue);
@@ -259,14 +265,18 @@ Node* buildLevelOrder() {
 }
 
 void inorder(Node* root) {
-    if (root == nullptr) return;
+    if (root == nullptr) {
+        return;
+    }
     inorder(root->left);
     cout << root->data << ' ';
     inorder(root->right);
 }
 
 void destroy(Node* root) {
-    if (root == nullptr) return;
+    if (root == nullptr) {
+        return;
+    }
     destroy(root->left);
     destroy(root->right);
     delete root;
@@ -428,58 +438,80 @@ struct Node {
 };
 
 void preorder(Node* root) {
-    if (root == nullptr) return;    // base case: empty subtree
+    if (root == nullptr) {
+        return;    // base case: empty subtree
+    }
     cout << root->data << ' ';      // Root
     preorder(root->left);           // Left
     preorder(root->right);          // Right
 }
 
 void inorder(Node* root) {
-    if (root == nullptr) return;
+    if (root == nullptr) {
+        return;
+    }
     inorder(root->left);            // Left
     cout << root->data << ' ';      // Root
     inorder(root->right);           // Right
 }
 
 void postorder(Node* root) {
-    if (root == nullptr) return;
+    if (root == nullptr) {
+        return;
+    }
     postorder(root->left);          // Left
     postorder(root->right);         // Right
     cout << root->data << ' ';      // Root
 }
 
 void levelOrder(Node* root) {
-    if (root == nullptr) return;
+    if (root == nullptr) {
+        return;
+    }
     queue<Node*> q;
     q.push(root);
     while (!q.empty()) {
         Node* current = q.front();
         q.pop();
         cout << current->data << ' ';
-        if (current->left) q.push(current->left);
-        if (current->right) q.push(current->right);
+        if (current->left) {
+            q.push(current->left);
+        }
+        if (current->right) {
+            q.push(current->right);
+        }
     }
 }
 
 // Height in edges: empty tree = -1, single node = 0.
 int height(Node* root) {
-    if (root == nullptr) return -1;
+    if (root == nullptr) {
+        return -1;
+    }
     return 1 + max(height(root->left), height(root->right));
 }
 
 int countNodes(Node* root) {
-    if (root == nullptr) return 0;
+    if (root == nullptr) {
+        return 0;
+    }
     return 1 + countNodes(root->left) + countNodes(root->right);
 }
 
 int countLeaves(Node* root) {
-    if (root == nullptr) return 0;
-    if (root->left == nullptr && root->right == nullptr) return 1;
+    if (root == nullptr) {
+        return 0;
+    }
+    if (root->left == nullptr && root->right == nullptr) {
+        return 1;
+    }
     return countLeaves(root->left) + countLeaves(root->right);
 }
 
 void destroy(Node* root) {
-    if (root == nullptr) return;
+    if (root == nullptr) {
+        return;
+    }
     destroy(root->left);
     destroy(root->right);
     delete root;
@@ -494,10 +526,18 @@ int main() {
     root->right->right = new Node(6);
     root->left->right->left = new Node(7);
 
-    cout << "Preorder:    "; preorder(root);   cout << '\n';
-    cout << "Inorder:     "; inorder(root);    cout << '\n';
-    cout << "Postorder:   "; postorder(root);  cout << '\n';
-    cout << "Level order: "; levelOrder(root); cout << '\n';
+    cout << "Preorder:    ";
+    preorder(root);
+    cout << '\n';
+    cout << "Inorder:     ";
+    inorder(root);
+    cout << '\n';
+    cout << "Postorder:   ";
+    postorder(root);
+    cout << '\n';
+    cout << "Level order: ";
+    levelOrder(root);
+    cout << '\n';
     cout << "Height (edges): " << height(root) << '\n';
     cout << "Nodes: " << countNodes(root) << '\n';
     cout << "Leaves: " << countLeaves(root) << '\n';
@@ -555,7 +595,7 @@ Here $n$ is the number of nodes and $h$ the height. Each node is visited once, s
 
 ## Common Mistakes Beginners Make
 
-1. **Missing the base case.** Without `if (root == nullptr) return;` the function dereferences a null pointer and crashes on the first leaf.
+1. **Missing the base case.** Without `if (root == nullptr) { return; }` the function dereferences a null pointer and crashes on the first leaf.
 2. **Uninitialised child pointers.** `Node* n = new Node;` with no constructor leaves `left` and `right` as garbage. Always set them to `nullptr`.
 3. **Confusing height and depth**, or mixing the edge and node conventions in one answer. Say "height in edges" explicitly.
 4. **Checking only the left child for a leaf.** A leaf needs **both** `left == nullptr` and `right == nullptr`; node 3 in our tree has no left child but is not a leaf.

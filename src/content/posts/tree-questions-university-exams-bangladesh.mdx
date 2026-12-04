@@ -321,19 +321,47 @@ struct Node {
     explicit Node(char value) : data(value), left(nullptr), right(nullptr) {}
 };
 
-void preorder(Node* t)  { if (!t) return; cout << t->data << ' '; preorder(t->left); preorder(t->right); }
-void inorder(Node* t)   { if (!t) return; inorder(t->left); cout << t->data << ' '; inorder(t->right); }
-void postorder(Node* t) { if (!t) return; postorder(t->left); postorder(t->right); cout << t->data << ' '; }
+void preorder(Node* t) {
+    if (!t) {
+        return;
+    }
+    cout << t->data << ' ';
+    preorder(t->left);
+    preorder(t->right);
+}
+void inorder(Node* t) {
+    if (!t) {
+        return;
+    }
+    inorder(t->left);
+    cout << t->data << ' ';
+    inorder(t->right);
+}
+void postorder(Node* t) {
+    if (!t) {
+        return;
+    }
+    postorder(t->left);
+    postorder(t->right);
+    cout << t->data << ' ';
+}
 
 void preorderIterative(Node* root) {
-    if (!root) return;
+    if (!root) {
+        return;
+    }
     stack<Node*> st;
     st.push(root);
     while (!st.empty()) {
-        Node* p = st.top(); st.pop();
+        Node* p = st.top();
+        st.pop();
         cout << p->data << ' ';
-        if (p->right) st.push(p->right); // right first so left is processed first
-        if (p->left) st.push(p->left);
+        if (p->right) {
+            st.push(p->right); // right first so left is processed first
+        }
+        if (p->left) {
+            st.push(p->left);
+        }
     }
 }
 
@@ -341,65 +369,117 @@ void inorderIterative(Node* root) {
     stack<Node*> st;
     Node* p = root;
     while (p || !st.empty()) {
-        while (p) { st.push(p); p = p->left; } // go as far left as possible
-        p = st.top(); st.pop();
+        while (p) { // go as far left as possible
+            st.push(p);
+            p = p->left;
+        }
+        p = st.top();
+        st.pop();
         cout << p->data << ' ';
         p = p->right;
     }
 }
 
 void postorderIterative(Node* root) {
-    if (!root) return;
+    if (!root) {
+        return;
+    }
     stack<Node*> s1, s2;
     s1.push(root);
     while (!s1.empty()) {
-        Node* p = s1.top(); s1.pop();
+        Node* p = s1.top();
+        s1.pop();
         s2.push(p);                      // s2 receives Root, Right, Left order
-        if (p->left) s1.push(p->left);
-        if (p->right) s1.push(p->right);
+        if (p->left) {
+            s1.push(p->left);
+        }
+        if (p->right) {
+            s1.push(p->right);
+        }
     }
-    while (!s2.empty()) { cout << s2.top()->data << ' '; s2.pop(); } // reversed: Left, Right, Root
+    while (!s2.empty()) { // reversed: Left, Right, Root
+        cout << s2.top()->data << ' ';
+        s2.pop();
+    }
 }
 
 void levelOrder(Node* root) {
-    if (!root) return;
+    if (!root) {
+        return;
+    }
     queue<Node*> q;
     q.push(root);
     while (!q.empty()) {
-        Node* p = q.front(); q.pop();
+        Node* p = q.front();
+        q.pop();
         cout << p->data << ' ';
-        if (p->left) q.push(p->left);
-        if (p->right) q.push(p->right);
+        if (p->left) {
+            q.push(p->left);
+        }
+        if (p->right) {
+            q.push(p->right);
+        }
     }
 }
 
-int height(Node* t) { return t ? 1 + max(height(t->left), height(t->right)) : -1; }
-int countNodes(Node* t) { return t ? 1 + countNodes(t->left) + countNodes(t->right) : 0; }
+int height(Node* t) {
+    return t ? 1 + max(height(t->left), height(t->right)) : -1;
+}
+int countNodes(Node* t) {
+    return t ? 1 + countNodes(t->left) + countNodes(t->right) : 0;
+}
 int countLeaves(Node* t) {
-    if (!t) return 0;
-    if (!t->left && !t->right) return 1;
+    if (!t) {
+        return 0;
+    }
+    if (!t->left && !t->right) {
+        return 1;
+    }
     return countLeaves(t->left) + countLeaves(t->right);
 }
 
-void destroy(Node* t) { if (!t) return; destroy(t->left); destroy(t->right); delete t; }
+void destroy(Node* t) {
+    if (!t) {
+        return;
+    }
+    destroy(t->left);
+    destroy(t->right);
+    delete t;
+}
 
 int main() {
     // Build the exam tree: connect each node to its parent.
     Node* A = new Node('A');
-    A->left = new Node('B');          A->right = new Node('C');
-    A->left->left = new Node('D');    A->left->right = new Node('E');
+    A->left = new Node('B');
+    A->right = new Node('C');
+    A->left->left = new Node('D');
+    A->left->right = new Node('E');
     A->left->left->right = new Node('G');
     A->right->left = new Node('F');
     A->right->left->left = new Node('H');
     A->right->left->right = new Node('I');
 
-    cout << "Preorder  (recursive): "; preorder(A);           cout << '\n';
-    cout << "Preorder  (iterative): "; preorderIterative(A);  cout << '\n';
-    cout << "Inorder   (recursive): "; inorder(A);            cout << '\n';
-    cout << "Inorder   (iterative): "; inorderIterative(A);   cout << '\n';
-    cout << "Postorder (recursive): "; postorder(A);          cout << '\n';
-    cout << "Postorder (iterative): "; postorderIterative(A); cout << '\n';
-    cout << "Level order:           "; levelOrder(A);         cout << '\n';
+    cout << "Preorder  (recursive): ";
+    preorder(A);
+    cout << '\n';
+    cout << "Preorder  (iterative): ";
+    preorderIterative(A);
+    cout << '\n';
+    cout << "Inorder   (recursive): ";
+    inorder(A);
+    cout << '\n';
+    cout << "Inorder   (iterative): ";
+    inorderIterative(A);
+    cout << '\n';
+    cout << "Postorder (recursive): ";
+    postorder(A);
+    cout << '\n';
+    cout << "Postorder (iterative): ";
+    postorderIterative(A);
+    cout << '\n';
+    cout << "Level order:           ";
+    levelOrder(A);
+    cout << '\n';
 
     int n = countNodes(A), leaves = countLeaves(A);
     cout << "Height = " << height(A) << ", nodes = " << n
@@ -453,14 +533,18 @@ The maximum stack depth is 3 (calls for 1, 2 and 4 or 5), plus the NULL calls, w
 
 ```cpp nocompile
 void fun(Node* t) {
-    if (t == nullptr) return;
+    if (t == nullptr) {
+        return;
+    }
     fun(t->right);
     cout << t->data << ' ';
     fun(t->left);
 }
 
 int mystery(Node* t) {
-    if (t == nullptr) return 0;
+    if (t == nullptr) {
+        return 0;
+    }
     int self = ((t->left == nullptr) != (t->right == nullptr)) ? 1 : 0;
     return self + mystery(t->left) + mystery(t->right);
 }
@@ -482,24 +566,37 @@ struct Node {
 };
 
 void fun(Node* t) {
-    if (t == nullptr) return;
+    if (t == nullptr) {
+        return;
+    }
     fun(t->right);
     cout << t->data << ' ';
     fun(t->left);
 }
 
 int mystery(Node* t) {
-    if (t == nullptr) return 0;
+    if (t == nullptr) {
+        return 0;
+    }
     int self = ((t->left == nullptr) != (t->right == nullptr)) ? 1 : 0;
     return self + mystery(t->left) + mystery(t->right);
 }
 
-void destroy(Node* t) { if (!t) return; destroy(t->left); destroy(t->right); delete t; }
+void destroy(Node* t) {
+    if (!t) {
+        return;
+    }
+    destroy(t->left);
+    destroy(t->right);
+    delete t;
+}
 
 int main() {
     Node* A = new Node('A');
-    A->left = new Node('B');          A->right = new Node('C');
-    A->left->left = new Node('D');    A->left->right = new Node('E');
+    A->left = new Node('B');
+    A->right = new Node('C');
+    A->left->left = new Node('D');
+    A->left->right = new Node('E');
     A->left->left->right = new Node('G');
     A->right->left = new Node('F');
     A->right->left->left = new Node('H');
@@ -603,8 +700,12 @@ Output: `D G B E A H F I C`.
 
 ```cpp nocompile
 void g(Node* t, int depth) {
-    if (!t) return;
-    if (depth == 2) cout << t->data << ' ';
+    if (!t) {
+        return;
+    }
+    if (depth == 2) {
+        cout << t->data << ' ';
+    }
     g(t->left, depth + 1);
     g(t->right, depth + 1);
 }
@@ -635,7 +736,7 @@ At D: left height −1, right 0 ✓. At B: left 1 (D–G), right 0 ✓. At F: 0,
 1. **Why is a tree called non-linear?** One node can be followed by several nodes; there is no single "next".
 2. **Difference between a tree and a graph?** A tree is a connected graph with no cycles and exactly $n - 1$ edges; a graph can have cycles and be disconnected.
 3. **What is the root's depth? A leaf's height?** Both 0 (edge convention).
-4. **Why do we need the base case `if (root == NULL) return;`?** Without it the function dereferences a null pointer and never stops recursing.
+4. **Why do we need the base case `if (root == NULL) { return; }`?** Without it the function dereferences a null pointer and never stops recursing.
 5. **What is the time complexity of any traversal?** $O(n)$.
 6. **Which traversal gives sorted output?** Inorder, on a binary search tree only.
 7. **What is the space complexity of recursive traversal, and when is it worst?** $O(h)$; worst ($O(n)$) for a skewed tree.
