@@ -1,0 +1,361 @@
+---
+// Step-through traversal visualiser for articles (.mdx). Steps are computed at
+// build time by src/utils/traversal.ts; the client script only replays them.
+import {
+  bstFromInsertions,
+  EXAMPLE_GRAPH,
+  fromLevelOrder,
+  graphSteps,
+  layoutTree,
+  reachable,
+  treeSteps,
+  type GraphOrder,
+  type TreeOrder,
+} from "@/utils/traversal";
+
+type Order = TreeOrder | GraphOrder;
+type Props = {
+  /** Binary tree in LeetCode level order, e.g. [1, 2, 3, null, 4]. */
+  tree?: (string | number | null)[];
+  /** BST built from this insertion sequence. */
+  bst?: number[];
+  /** Use the shared 7-node example graph (EXAMPLE_GRAPH). */
+  graph?: boolean;
+  orders: Order[];
+  caption: string;
+};
+
+const { tree, bst, graph, orders, caption } = Astro.props;
+
+const NAMES: Record<Order, string> = {
+  preorder: "Preorder",
+  inorder: "Inorder",
+  postorder: "Postorder",
+  levelorder: "Level order",
+  dfs: "DFS (recursive)",
+  "dfs-stack": "DFS (stack)",
+  bfs: "BFS (queue)",
+};
+const FRONTIER: Record<Order, string> = {
+  preorder: "Call stack (bottom → top)",
+  inorder: "Call stack (bottom → top)",
+  postorder: "Call stack (bottom → top)",
+  levelorder: "Queue (front → back)",
+  dfs: "Call stack (bottom → top)",
+  "dfs-stack": "Stack (bottom → top)",
+  bfs: "Queue (front → back)",
+};
+
+const R = 18;
+let labels: string[] = [];
+let points: [number, number][] = [];
+let edges: [number, number][] = [];
+let ids: number[] = [];
+let runs: { name: string; frontier: string; steps: unknown[] }[] = [];
+
+if (graph) {
+  const g = EXAMPLE_GRAPH();
+  labels = g.labels;
+  ids = labels.map((_, i) => i);
+  points = g.pos.map(([x, y]) => [x * 70 + 40, y * 70 + 30]);
+  g.adj.forEach((list, a) => list.forEach(b => a < b && edges.push([a, b])));
+  runs = orders.map(o => ({
+    name: NAMES[o],
+    frontier: FRONTIER[o],
+    steps: graphSteps(g, o as GraphOrder),
+  }));
+} else {
+  const t = bst ? bstFromInsertions(bst) : fromLevelOrder(tree ?? []);
+  labels = t.nodes.map(n => n.label);
+  const pos = layoutTree(t);
+  ids = reachable(t);
+  points = labels.map((_, i) => {
+    const [x, y] = pos.get(i) ?? [0, 0];
+    return [x * 52 + 30, y * 66 + 28];
+  });
+  ids.forEach(i => {
+    const n = t.nodes[i];
+    if (n.left !== null) edges.push([i, n.left]);
+    if (n.right !== null) edges.push([i, n.right]);
+  });
+  runs = orders.map(o => ({
+    name: NAMES[o],
+    frontier: FRONTIER[o],
+    steps: treeSteps(t, o as TreeOrder),
+  }));
+}
+
+const width = Math.max(...ids.map(i => points[i][0])) + 30;
+const height = Math.max(...ids.map(i => points[i][1])) + 30;
+const data = JSON.stringify({ labels, runs });
+---
+
+<figure class="traversal-player not-prose" data-traversal-player={data}>
+  <div class="tp-tabs" role="group" aria-label="Choose a traversal">
+    {
+      runs.map((r, i) => (
+        <button type="button" data-run={i} aria-pressed={i === 0}>
+          {r.name}
+        </button>
+      ))
+    }
+  </div>
+  <svg
+    viewBox={`0 0 ${width} ${height}`}
+    width={width}
+    height={height}
+    role="img"
+    aria-label={caption}
+  >
+    {
+      edges.map(([a, b]) => (
+        <line
+          data-edge={`${a}-${b}`}
+          x1={points[a][0]}
+          y1={points[a][1]}
+          x2={points[b][0]}
+          y2={points[b][1]}
+        />
+      ))
+    }
+    {
+      ids.map(i => (
+        <g data-node={i}>
+          <circle cx={points[i][0]} cy={points[i][1]} r={R} />
+          <text x={points[i][0]} y={points[i][1]}>
+            {labels[i]}
+          </text>
+        </g>
+      ))
+    }
+  </svg>
+  <div class="tp-controls">
+    <button type="button" data-act="reset">Reset</button>
+    <button type="button" data-act="prev">◀ Prev</button>
+    <button type="button" data-act="play">▶ Play</button>
+    <button type="button" data-act="next">Next ▶</button>
+    <span class="tp-count" aria-hidden="true"></span>
+  </div>
+  <p class="tp-note" aria-live="polite"></p>
+  <dl>
+    <dt>Output</dt>
+    <dd class="tp-output"></dd>
+    <dt class="tp-frontier-name"></dt>
+    <dd class="tp-frontier"></dd>
+  </dl>
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<style>
+  .traversal-player {
+    margin: 1.75rem 0;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: color-mix(in srgb, var(--muted) 35%, transparent);
+    color: var(--foreground);
+    font-size: 0.9rem;
+  }
+  .traversal-player svg {
+    display: block;
+    width: 100%;
+    max-width: min(100%, 520px);
+    height: auto;
+    margin: 0.75rem auto;
+  }
+  line {
+    stroke: var(--muted-foreground);
+    stroke-width: 2;
+  }
+  line.used {
+    stroke: var(--accent);
+    stroke-width: 3.5;
+  }
+  circle {
+    fill: var(--background);
+    stroke: var(--foreground);
+    stroke-width: 2;
+    transition: fill 0.2s;
+  }
+  text {
+    fill: var(--foreground);
+    font-weight: 600;
+    font-size: 14px;
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+  g.visited circle {
+    fill: var(--muted);
+    stroke: var(--accent);
+  }
+  g.waiting circle {
+    stroke-dasharray: 4 3;
+    stroke: var(--accent);
+  }
+  g.current circle {
+    fill: var(--accent);
+    stroke: var(--accent);
+  }
+  g.current text {
+    fill: var(--background);
+  }
+  button {
+    border: 1px solid var(--border);
+    border-radius: 0.4rem;
+    padding: 0.3rem 0.7rem;
+    background: var(--background);
+    color: var(--foreground);
+    font-weight: 500;
+    cursor: pointer;
+  }
+  button[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--background);
+  }
+  button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .tp-tabs,
+  .tp-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+    justify-content: center;
+  }
+  .tp-count {
+    color: var(--muted-foreground);
+    min-width: 4.5rem;
+    text-align: center;
+  }
+  .tp-note {
+    min-height: 2.6em;
+    margin: 0.6rem 0;
+    text-align: center;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.3rem 0.75rem;
+    margin: 0;
+  }
+  dt {
+    font-weight: 600;
+  }
+  dd {
+    margin: 0;
+    font-family: var(--font-google-sans-code), monospace;
+    overflow-wrap: anywhere;
+  }
+  figcaption {
+    margin-top: 0.75rem;
+    color: var(--muted-foreground);
+    font-size: 0.8rem;
+    text-align: center;
+  }
+</style>
+
+<script>
+  type Step = {
+    current: number;
+    output: number[];
+    frontier: number[];
+    edge?: [number, number];
+    note: string;
+  };
+  type Data = {
+    labels: string[];
+    runs: { name: string; frontier: string; steps: Step[] }[];
+  };
+
+  function init(root: HTMLElement) {
+    if (root.dataset.ready) return;
+    root.dataset.ready = "1";
+    const { labels, runs } = JSON.parse(
+      root.dataset.traversalPlayer as string
+    ) as Data;
+    const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+    const playBtn = $<HTMLButtonElement>('[data-act="play"]');
+    let run = 0;
+    let at = -1; // -1 = before the first step
+    let timer: number | undefined;
+
+    const render = () => {
+      const steps = runs[run].steps;
+      const s = steps[at];
+      const done = new Set(s?.output ?? []);
+      const waiting = new Set(s?.frontier ?? []);
+      const used = new Set<string>();
+      for (const st of steps.slice(0, at + 1))
+        if (st.edge) used.add([...st.edge].sort((a, b) => a - b).join("-"));
+      root.querySelectorAll<SVGGElement>("[data-node]").forEach(g => {
+        const i = Number(g.dataset.node);
+        g.classList.toggle("current", s?.current === i);
+        g.classList.toggle("visited", done.has(i));
+        g.classList.toggle("waiting", waiting.has(i) && !done.has(i));
+      });
+      root.querySelectorAll<SVGLineElement>("[data-edge]").forEach(l => {
+        const [a, b] = (l.dataset.edge as string).split("-").map(Number);
+        l.classList.toggle(
+          "used",
+          used.has([a, b].sort((x, y) => x - y).join("-"))
+        );
+      });
+      $(".tp-note").textContent = s
+        ? s.note
+        : "Press Next or Play to start the traversal.";
+      $(".tp-output").textContent =
+        (s?.output ?? []).map(i => labels[i]).join(" → ") || "—";
+      $(".tp-frontier-name").textContent = runs[run].frontier;
+      $(".tp-frontier").textContent =
+        "[ " + (s?.frontier ?? []).map(i => labels[i]).join(", ") + " ]";
+      $(".tp-count").textContent = `${at + 1} / ${steps.length}`;
+      root
+        .querySelectorAll<HTMLButtonElement>("[data-run]")
+        .forEach(b =>
+          b.setAttribute("aria-pressed", String(Number(b.dataset.run) === run))
+        );
+    };
+    const stop = () => {
+      clearInterval(timer);
+      timer = undefined;
+      playBtn.textContent = "▶ Play";
+    };
+    const go = (to: number) => {
+      at = Math.max(-1, Math.min(runs[run].steps.length - 1, to));
+      if (at === runs[run].steps.length - 1) stop();
+      render();
+    };
+
+    root.querySelectorAll<HTMLButtonElement>("[data-run]").forEach(b =>
+      b.addEventListener("click", () => {
+        stop();
+        run = Number(b.dataset.run);
+        go(-1);
+      })
+    );
+    root.addEventListener("click", e => {
+      const act = (e.target as HTMLElement).closest<HTMLElement>("[data-act]")
+        ?.dataset.act;
+      if (act === "reset") (stop(), go(-1));
+      if (act === "prev") (stop(), go(at - 1));
+      if (act === "next") (stop(), go(at + 1));
+      if (act === "play") {
+        if (timer) return stop();
+        if (at === runs[run].steps.length - 1) go(-1);
+        playBtn.textContent = "❚❚ Pause";
+        timer = window.setInterval(() => go(at + 1), 900);
+      }
+    });
+    render();
+  }
+
+  const boot = () =>
+    document
+      .querySelectorAll<HTMLElement>("[data-traversal-player]")
+      .forEach(init);
+  boot();
+  document.addEventListener("astro:page-load", boot);
+</script>
