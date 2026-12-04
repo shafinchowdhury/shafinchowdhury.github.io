@@ -107,9 +107,19 @@ Because each step moves one level down, the work is proportional to the height o
   alt="Two copies of the BST. Left: searching 65 highlights the path 50, 70, 60, 65 and finds 65. Right: searching 55 highlights 50, 70, 60, then reaches an empty left child of 60, so 55 is not found."
 />
 
-**Search 65:** 65 > 50, go right to 70. 65 < 70, go left to 60. 65 > 60, go right to 65. Found after 4 comparisons.
+**Search 65:**
 
-**Search 55:** 55 > 50 → 70. 55 < 70 → 60. 55 < 60 → left child of 60, which is `nullptr`. Not found. Reaching `nullptr` proves the key is absent, because that is the only place it could have been.
+- 65 > 50 → go right to 70.
+- 65 < 70 → go left to 60.
+- 65 > 60 → go right to 65.
+- 65 = 65 → **found** after 4 comparisons.
+
+**Search 55:**
+
+- 55 > 50 → go right to 70.
+- 55 < 70 → go left to 60.
+- 55 < 60 → go left, but the left child of 60 is `nullptr`.
+- **Not found.** Reaching `nullptr` proves the key is absent, because that is the only place it could have been.
 
 ```cpp excerpt
 // Recursive search: returns the node holding key, or nullptr.
