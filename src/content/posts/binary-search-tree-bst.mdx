@@ -33,7 +33,14 @@ This guide implements every core BST operation in C++, recursively and iterative
 
 ## What Is a Binary Search Tree?
 
-A binary search tree is a [binary tree](/posts/tree-binary-tree-traversals/) whose nodes store **keys** that can be compared, arranged so that a search can decide at each node whether to go left or right, exactly like binary search on a sorted array decides which half to keep.
+A **Binary Search Tree (BST)** is a type of [binary tree](/posts/tree-binary-tree-traversals/) data structure in which each node contains a unique key and satisfies a specific ordering property:
+
+- All nodes in the **left subtree** of a node contain values **strictly less** than the node's value.
+- All nodes in the **right subtree** of a node contain values **strictly greater** than the node's value.
+
+This structure enables efficient operations for searching, insertion, and deletion of elements, especially when the tree remains balanced.
+
+Because of this ordering, a search can decide at each node whether to go left or right, exactly like binary search on a sorted array decides which half to keep.
 
 Throughout this article we use the BST built by inserting these keys in this order:
 

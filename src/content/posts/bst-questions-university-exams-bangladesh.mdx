@@ -43,11 +43,12 @@ Binary search tree (BST) questions in Data Structures exams mostly follow one sc
 
 ### Define a binary search tree
 
-**Model answer.** A binary search tree is a binary tree in which every node contains a key, and for every node $N$:
+**Model answer.** A **Binary Search Tree (BST)** is a type of binary tree data structure in which each node contains a unique key and satisfies a specific ordering property:
 
-1. every key in the left subtree of $N$ is less than the key of $N$;
-2. every key in the right subtree of $N$ is greater than the key of $N$;
-3. the left and right subtrees of $N$ are themselves binary search trees.
+- All nodes in the **left subtree** of a node contain values **strictly less** than the node's value.
+- All nodes in the **right subtree** of a node contain values **strictly greater** than the node's value.
+
+This structure enables efficient operations for searching, insertion, and deletion of elements, especially when the tree remains balanced.
 
 An empty tree is also a BST.
 
