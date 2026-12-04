@@ -68,7 +68,7 @@ Every BST is a binary tree, but a binary tree is a BST only if the ordering hold
 
 ## Part 2: Construct a BST From a Given Sequence
 
-> **Q4. Construct a binary search tree by inserting the following keys in the given order: 45, 15, 79, 90, 10, 55, 12, 20, 50.**
+**Q4. Construct a binary search tree by inserting the following keys in the given order: 45, 15, 79, 90, 10, 55, 12, 20, 50.**
 
 Insert each key by comparing from the root: go **left if smaller, right if larger**, and attach it where you reach an empty position.
 
@@ -121,14 +121,14 @@ If your inorder is not sorted, you placed a key incorrectly. Re-check that key's
 
 ### Search for a given value
 
-> **Q5. Show the steps to search for 50 and for 25.**
+**Q5. Show the steps to search for 50 and for 25.**
 
 - **Search 50:** 50 > 45 → go right to 79; 50 < 79 → go left to 55; 50 < 55 → go left to 50; **found** (4 comparisons).
 - **Search 25:** 25 < 45 → 15; 25 > 15 → 20; 25 > 20 → right child of 20 is NULL; **not found** (3 comparisons).
 
 ### Insert a new node
 
-> **Q6. Insert 60 into the BST and redraw it.**
+**Q6. Insert 60 into the BST and redraw it.**
 
 60 > 45 → 79; 60 < 79 → 55; 60 > 55 → the right child of 55 is empty, so 60 becomes the **right child of 55**. Inorder after insertion: 10 12 15 20 45 50 55 60 79 90 (still sorted).
 
@@ -162,7 +162,7 @@ BST-MIN(ROOT)                     // assumes ROOT ≠ NULL
 
 ## Part 5: Deletion (All Three Cases)
 
-> **Q7. From the BST constructed in Part 2, delete 20, then 10, then 45. Draw the tree after each deletion. Use the inorder successor for a node with two children.**
+**Q7. From the BST constructed in Part 2, delete 20, then 10, then 45. Draw the tree after each deletion. Use the inorder successor for a node with two children.**
 
 <Diagram
   src="bst-questions-university-exams-bangladesh/exam-bst-deletion-trace"
@@ -419,7 +419,7 @@ After deleting 45, level order: 50 15 79 12 55 90
 
 ## Part 7: Tracing Recursive BST Functions
 
-> **Q8. Trace `countLess(root, 50)` on the BST from Part 2. What does the function compute?**
+**Q8. Trace `countLess(root, 50)` on the BST from Part 2. What does the function compute?**
 
 ```cpp excerpt
 int countLess(Node* t, int x) {
@@ -446,7 +446,7 @@ int countLess(Node* t, int x) {
 
 **Answer:** it counts the keys smaller than `x` (10, 12, 15, 20, 45 → **5**). When a key is not smaller than `x`, every key in its right subtree is even larger, so the function skips that subtree. That is the BST property used for pruning.
 
-> **Q9. Trace the recursive insert of 12 into the tree that already contains 45, 15, 79, 90, 10, 55.**
+**Q9. Trace the recursive insert of 12 into the tree that already contains 45, 15, 79, 90, 10, 55.**
 
 `insert(45, 12)`: 12 < 45 → `LEFT[45] := insert(15, 12)` → 12 < 15 → `LEFT[15] := insert(10, 12)` → 12 > 10 → `RIGHT[10] := insert(NULL, 12)` returns a new node 12. Each call then returns its own node unchanged, and the parents re-store the same pointers, except `RIGHT[10]`, which now points to 12.
 
@@ -469,7 +469,7 @@ All single-key operations are $O(h)$. A BST with $n$ nodes has height between $\
 
 ### Worst-case BST behaviour
 
-> **Q10. Insert 10, 20, 30, 40, 50 into an empty BST. Draw the tree and comment on its height and search time.**
+**Q10. Insert 10, 20, 30, 40, 50 into an empty BST. Draw the tree and comment on its height and search time.**
 
 <Diagram
   src="bst-questions-university-exams-bangladesh/exam-worst-case-bst"
