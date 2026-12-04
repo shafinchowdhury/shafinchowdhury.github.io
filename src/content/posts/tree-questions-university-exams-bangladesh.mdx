@@ -173,9 +173,7 @@ To evaluate postfix, use a [stack](/posts/understanding-stack-in-cpp/): push ope
 
 **Rule to remember:** preorder or postorder tells you **which node is the root**; inorder tells you **which nodes are on its left and right**. So you need **inorder plus one of the other two** (with distinct values). Preorder + postorder alone is not enough in general.
 
-### Example 1: preorder and inorder
-
-**Q4. Construct the binary tree whose preorder is `A B D E C F G` and inorder is `D B E A F C G`.**
+### Q4. Construct the binary tree whose preorder is `A B D E C F G` and inorder is `D B E A F C G`.
 
 <Diagram
   src="tree-questions-university-exams-bangladesh/construct-from-preorder-inorder"
@@ -187,20 +185,18 @@ To evaluate postfix, use a [stack](/posts/understanding-stack-in-cpp/): push ope
 3. Right subtree: preorder `C F G`, inorder `F C G`. Root **C**; left `F`, right `G`.
 4. **Verify:** the inorder of your drawn tree must reproduce the given inorder. `D B E A F C G` ✓.
 
-### Example 2: postorder and inorder
-
-**Q5. Construct the tree from postorder `D E B F G C A` and inorder `D B E A F C G`.**
+### Q5. Construct the tree from postorder `D E B F G C A` and inorder `D B E A F C G`.
 
 <Diagram
   src="tree-questions-university-exams-bangladesh/construct-from-postorder-inorder"
   alt="The tree built from the postorder D E B F G C A and inorder D B E A F C G: root A with children B and C, B with children D and E, C with children F and G."
 />
 
-The **last** postorder element is the root (A). Split inorder at A as before. Process postorder **from the right**: the element before A (C) is the root of the **right** subtree, so build the right subtree first. Same tree as Example 1, which is a good way to see that both methods agree.
+The **last** postorder element is the root (A). Split inorder at A as before. Process postorder **from the right**: the element before A (C) is the root of the **right** subtree, so build the right subtree first. Same tree as Q4, which is a good way to see that both methods agree.
 
-### Practice: try this one
+### Q6. Construct the tree from preorder `A B D G E C F H I` and inorder `D G B E A H F I C`.
 
-**Q6. Preorder `A B D G E C F H I`, inorder `D G B E A H F I C`. (Answer: the exam tree at the top of this page.)**
+Answer: the exam tree at the top of this page.
 
 ---
 
@@ -486,9 +482,7 @@ Height = 3, nodes = 9, leaves = 4, internal = 5
 
 ## Part 5: Tracing Recursive Functions
 
-### Trace inorder on a small tree
-
-**Q7. Show the sequence of calls made by `inorder(1)` on the tree `1(2(4, 5), 3)` and give the output.**
+### Q7. Show the sequence of calls made by `inorder(1)` on the tree `1(2(4, 5), 3)` and give the output.
 
 <Diagram
   src="tree-questions-university-exams-bangladesh/trace-inorder-calls"
@@ -508,9 +502,7 @@ Height = 3, nodes = 9, leaves = 4, internal = 5
 
 The maximum stack depth is 3 (calls for 1, 2 and 4 or 5), plus the NULL calls, which return immediately. This is why the space complexity is $O(h)$.
 
-### Output-tracing question
-
-**Q8. What does `fun(root)` print for the exam tree? What does `mystery(root)` return?**
+### Q8. What does `fun(root)` print for the exam tree? What does `mystery(root)` return?
 
 ```cpp nocompile
 void fun(Node* t) {
@@ -662,7 +654,7 @@ All questions are **representative exam-style questions** (see the note at the t
 
 **Q27. (a) Construct the binary tree from preorder `A B D E C F G` and inorder `D B E A F C G`. (b) Write its postorder.**
 
-(a) Part 3, Example 1. (b) **D E B F G C A**.
+(a) See Q4 in Part 3. (b) **D E B F G C A**.
 
 **Q28. Write a non-recursive algorithm for inorder traversal. Trace it on the exam tree, showing the stack after each visit.**
 
