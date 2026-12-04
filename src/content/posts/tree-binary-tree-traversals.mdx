@@ -43,21 +43,27 @@ Formally, a tree is a set of **nodes** connected by **edges** such that:
 
 A tree with $n$ nodes always has exactly $n - 1$ edges, because every node except the root has one edge going up to its parent.
 
-## Real-World Applications of Trees
+## What Is a Tree Node?
 
-You use trees every day, usually without noticing:
+A **node** is the building block of a tree: one object that stores a value and links to its children. In this article every tree is a **binary tree** (each node has at most two children, called left and right; defined properly [below](#what-is-a-binary-tree)), so a node in C++ looks like this:
 
-| Where | What the tree stores |
-| --- | --- |
-| File systems | Folders contain files and sub-folders |
-| HTML / the DOM | `<html>` contains `<body>`, which contains `<div>`s |
-| Compilers | Expressions become **expression trees** / syntax trees |
-| Databases | B-trees and B+ trees index millions of rows |
-| `std::map`, `std::set` | Usually a red-black tree (a self-balancing BST) |
-| Priority queues | A binary heap, which is a complete binary tree stored in an array |
-| Networking | Routing tables, spanning trees |
-| AI and games | Decision trees, game trees (minimax) |
-| Compression | Huffman coding trees |
+```cpp excerpt
+struct Node {
+    int data;
+    Node* left;
+    Node* right;
+
+    explicit Node(int value) : data(value), left(nullptr), right(nullptr) {}
+};
+```
+
+- `data` holds the value (an `int` here; it could be a `string` or any type).
+- `left` points to the root of the left subtree, or `nullptr` if there is none.
+- `right` points to the root of the right subtree, or `nullptr` if there is none.
+
+The constructor sets both pointers to `nullptr`, so a freshly created node is a leaf. Forgetting to initialise these pointers is one of the most common beginner bugs, because an uninitialised pointer holds garbage and your traversal will crash when it follows it.
+
+A tree is then simply a pointer to its root node: `Node* root`. An **empty tree** is `root == nullptr`. (A node in a general tree, where any number of children is allowed, would store a list such as `vector<Node*> children` instead of `left` and `right`.)
 
 ## Tree Terminology
 
@@ -89,6 +95,22 @@ Every term below is marked on the diagram.
 > **Depth vs height, the one-line version:** depth is measured **from the root down** to a node; height is measured **from a node down** to its deepest leaf. The root has depth 0; every leaf has height 0.
 
 **Watch out for conventions.** Most textbooks and this site count height in **edges**, so a single node has height 0 and an empty tree has height −1. Some courses and LeetCode's "maximum depth" count **nodes** instead, so a single node has height 1. Both are fine; just state which one you use in an exam answer.
+
+## Real-World Applications of Trees
+
+You use trees every day, usually without noticing:
+
+| Where | What the tree stores |
+| --- | --- |
+| File systems | Folders contain files and sub-folders |
+| HTML / the DOM | `<html>` contains `<body>`, which contains `<div>`s |
+| Compilers | Expressions become **expression trees** / syntax trees |
+| Databases | B-trees and B+ trees index millions of rows |
+| `std::map`, `std::set` | Usually a red-black tree (a self-balancing BST) |
+| Priority queues | A binary heap, which is a complete binary tree stored in an array |
+| Networking | Routing tables, spanning trees |
+| AI and games | Decision trees, game trees (minimax) |
+| Compression | Huffman coding trees |
 
 ## What Is a Binary Tree?
 
@@ -148,17 +170,7 @@ There are two standard ways to store a binary tree.
 
 ### 1. Linked representation (nodes and pointers)
 
-Each node is an object holding the data and two pointers. This is what you will use 95% of the time.
-
-```cpp excerpt
-struct Node {
-    int data;
-    Node* left;
-    Node* right;
-
-    explicit Node(int value) : data(value), left(nullptr), right(nullptr) {}
-};
-```
+Each node is an object holding the data and two pointers, exactly the `struct Node` from [What Is a Tree Node?](#what-is-a-tree-node). This is what you will use 95% of the time.
 
 ### 2. Array representation
 
@@ -169,18 +181,6 @@ Store the nodes level by level in an array. With 0-based indexing, the node at i
 - parent at `(i - 1) / 2`
 
 The example tree in level order with gaps is `[1, 2, 3, 4, 5, _, 6, _, _, 7]`. This is perfect for **complete** trees (that is how a binary heap is stored) but wastes space on sparse trees: a skewed tree with $n$ nodes can need about $2^n$ slots.
-
-## What Is a Tree Node?
-
-A **node** is the building block of the linked representation. In the `struct Node` above:
-
-- `data` holds the value (an `int` here; it could be a `string` or any type).
-- `left` points to the root of the left subtree, or `nullptr` if there is none.
-- `right` points to the root of the right subtree, or `nullptr` if there is none.
-
-The constructor sets both pointers to `nullptr`, so a freshly created node is a leaf. Forgetting to initialise these pointers is one of the most common beginner bugs, because an uninitialised pointer holds garbage and your traversal will crash when it follows it.
-
-A tree is then simply a pointer to its root node: `Node* root`. An **empty tree** is `root == nullptr`.
 
 ## How to Create a Binary Tree in C++
 
