@@ -21,6 +21,7 @@ import {
   type Tree,
   type TreeOrder,
 } from "../src/utils/traversal.ts";
+import { buildSteps, extractSteps, finalArray, insertSteps, leftOf, parentOf, rightOf, sortSteps, violation, type HeapStep } from "../src/utils/heap.ts";
 
 const C = {
   ink: "#1a1a1a",
@@ -627,6 +628,89 @@ const onPath = (s: Set<string>) => (a: number, b: number) => (s.has([a, b].sort(
   });
   queueP.body += text(88, 170, "front", { size: 12, fill: C.accentDark, weight: 600 }) + text(88, 188, "(dequeue)", { size: 12, fill: C.muted }) + text(208, 170, "back", { size: 12, fill: C.accentDark, weight: 600 }) + text(208, 188, "(enqueue)", { size: 12, fill: C.muted }) + text(150, 60, "enqueued A, B, C → dequeue gives A", { size: 12 });
   save(slug8, "stack-and-queue", compose([{ ...stackP, caption: "Stack: Last In, First Out (DFS)" }, { ...queueP, caption: "Queue: First In, First Out (BFS)" }], { title: "The two containers behind DFS and BFS" }));
+}
+
+// ---------- Heap & binary heap ----------
+{
+  const slug = "binary-heap";
+  const conceptSlug = "heap-data-structure";
+  const MIN = [10, 20, 15, 30, 40, 50, 100];
+  const MAX = [100, 40, 50, 10, 30, 20, 15];
+  assert.equal(violation(MIN, "min"), -1);
+  assert.equal(violation(MAX, "max"), -1);
+  const idx = (i: number) => String(i);
+  /** Heap array as a tree (index badges) with the array drawn underneath. */
+  const heapPanel = (a: number[], caption: string | undefined, o: { hi?: number[]; rel?: number[]; size?: number; gapX?: number; gapY?: number } = {}): Panel => {
+    const size = o.size ?? a.length;
+    const t = fromLevelOrder(a.slice(0, size));
+    const p = size
+      ? treePanel(t, caption, { badge: idx, gapX: o.gapX, gapY: o.gapY, extraH: 72, style: i => (o.hi?.includes(i) ? "current" : o.rel?.includes(i) ? "visited" : undefined) })
+      : { w: 200, h: 90, body: text(100, 20, "(heap empty)", { size: 12, fill: C.muted }), caption };
+    const w = Math.max(p.w, boxesWidth(a.length) + 20);
+    const bx = (w - boxesWidth(a.length)) / 2;
+    const sorted = a.map((_, i) => i).filter(i => i >= size);
+    const body = `<g transform="translate(${(w - p.w) / 2},0)">${p.body}</g>` + boxes(bx, p.h - 50, a.map(String), { indices: true, highlight: o.hi?.length ? o.hi : sorted });
+    return { w, h: p.h, body, caption };
+  };
+
+  // 1. Binary tree vs BST vs binary heap: same seven keys, three rules.
+  const keys = [30, 100, 15, 10, 50, 40, 20];
+  const bst = bstFromInsertions([30, 15, 50, 10, 20, 40, 100]);
+  save(conceptSlug, "binary-tree-vs-bst-vs-heap", compose([
+    treePanel(fromLevelOrder(keys), "Binary tree: no ordering rule", { gapX: 44 }),
+    treePanel(bst, "BST: left < node < right", { gapX: 44 }),
+    treePanel(fromLevelOrder(MIN), "Min heap: parent ≤ children", { gapX: 44 }),
+  ], { title: "Same keys, three different rules" }));
+
+  // 2-3. Min heap and max heap.
+  save(conceptSlug, "min-heap", compose([heapPanel(MIN, "Root 10 is the minimum; siblings 20 and 15 are not sorted", { hi: [0] })], { title: "Min heap: every parent ≤ its children" }));
+  save(conceptSlug, "max-heap", compose([heapPanel(MAX, "Root 100 is the maximum; siblings 40 and 50 are not sorted", { hi: [0] })], { title: "Max heap: every parent ≥ its children" }));
+
+  // 4. Array representation: levels fill the array left to right with no gaps.
+  const rep = heapPanel(MIN, undefined, { gapX: 56 });
+  rep.body += text(rep.w / 2, rep.h + 18, "level 0 → index 0   ·   level 1 → indices 1–2   ·   level 2 → indices 3–6", { size: 12.5, fill: C.accentDark, weight: 600 });
+  rep.h += 30;
+  save(slug, "array-representation", compose([rep], { title: "A complete binary tree stored level by level in an array (badges = index)" }));
+
+  // 5. Parent / child index formulas for i = 1.
+  const i = 1;
+  assert.deepEqual([parentOf(i), leftOf(i), rightOf(i)], [0, 3, 4]);
+  const pc = heapPanel(MIN, undefined, { hi: [i], rel: [0, 3, 4], gapX: 56 });
+  pc.body += text(pc.w / 2, pc.h + 18, `i = 1 (value 20): parent (1 − 1) / 2 = 0 → 10 · left 2·1 + 1 = 3 → 30 · right 2·1 + 2 = 4 → 40`, { size: 12.5, fill: C.accentDark, weight: 600 });
+  pc.h += 30;
+  save(slug, "parent-child-index", compose([pc], { title: "Zero-based index formulas: parent (i − 1) / 2, children 2i + 1 and 2i + 2" }));
+
+  // 6-7. Insert and extract, one frame per recorded step.
+  const frames = (steps: HeapStep[], first: string) =>
+    steps.map((s, k) => {
+      const cap = k === 0 ? first : s.swap ? `swap ${s.a[s.swap[1]]} ↔ ${s.a[s.swap[0]]} (indices ${s.swap[1]}, ${s.swap[0]})` : "heap property holds: stop";
+      return heapPanel(s.a, `${k + 1}. ${cap}`, { hi: s.hi, gapX: 40, gapY: 54 });
+    });
+  const ins = insertSteps(MIN, 5, "min");
+  assert.deepEqual(finalArray(ins, []), [5, 10, 15, 20, 40, 50, 100, 30]);
+  save(slug, "heap-insertion", compose(frames(ins, "append 5 at index 7"), { cols: 2, title: "Insert 5 into a min heap: heapify up (3 swaps)" }));
+  const ext = extractSteps(MIN, "min");
+  assert.deepEqual(finalArray(ext, []), [15, 20, 50, 30, 40, 100]);
+  save(slug, "heap-extract-min", compose(frames(ext, "remove 10, move 100 to the root"), { cols: 2, title: "Extract min: heapify down (2 swaps)" }));
+
+  // 8. Build heap bottom-up from [4, 10, 3, 5, 1].
+  const bs = buildSteps([4, 10, 3, 5, 1], "min");
+  assert.deepEqual(finalArray(bs, []), [1, 4, 3, 5, 10]);
+  const bf = [heapPanel([4, 10, 3, 5, 1], "1. input as a complete tree; start at index 1", { hi: [1], gapX: 46 })];
+  bs.filter(s => s.swap).forEach(s => bf.push(heapPanel(s.a, `${bf.length + 1}. swap ${s.a[s.swap![1]]} ↔ ${s.a[s.swap![0]]} (indices ${s.swap![1]}, ${s.swap![0]})`, { hi: s.hi, gapX: 46 })));
+  bf.push(heapPanel(bs.at(-1)!.a, `${bf.length + 1}. min heap: [1, 4, 3, 5, 10]`, { hi: [0], gapX: 46 }));
+  save(slug, "build-heap", compose(bf, { cols: 2, title: "Build a min heap bottom-up from [4, 10, 3, 5, 1]" }));
+
+  // 9. Heap sort: state after building the max heap and after each extraction.
+  const ss = sortSteps([4, 10, 3, 5, 1]);
+  assert.deepEqual(finalArray(ss, []), [1, 3, 4, 5, 10]);
+  const marks = ss.map((_, k) => k).filter(k => k + 1 === ss.length || (ss[k + 1].swap?.[0] === 0 && ss[k + 1].size < ss[k].size));
+  const sf = marks.map((k, n) => {
+    const s = ss[k];
+    const cap = n === 0 ? "max heap built" : s.size === 0 ? "sorted" : `${s.a[s.size]} placed; heap size ${s.size}`;
+    return heapPanel(s.a, `${n + 1}. ${cap}`, { size: s.size, gapX: 46 });
+  });
+  save(slug, "heap-sort", compose(sf, { cols: 3, title: "Heap sort [4, 10, 3, 5, 1]: green cells are the sorted part" }));
 }
 
 process.stdout.write(`wrote ${written.length} diagrams\n${written.join("\n")}\n`);

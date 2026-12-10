@@ -1,0 +1,642 @@
+---
+title: "Binary Heap in C++: Array Representation, Heapify, Build Heap and Heap Sort"
+seoTitle: "Binary Heap in C++: Heapify, Build Heap & Heap Sort"
+keyword: "binary heap"
+author: "Shafin Chowdhury"
+pubDatetime: 2026-12-10T11:00:00+06:00
+featured: false
+draft: false
+tags:
+  - cpp
+  - data-structures
+  - heap
+  - priority-queue
+  - trees
+  - beginners
+description: "Binary heap in C++: array representation, heapify up and down, O(n) build heap, a full implementation and heap sort, with interactive visualizers."
+related:
+  - heap-data-structure
+  - tree-binary-tree-traversals
+  - binary-search-tree-bst
+  - dfs-vs-bfs
+---
+
+import Diagram from "@/components/Diagram.astro";
+import HeapLab from "@/components/HeapLab.astro";
+
+A **binary heap** is a complete binary tree stored in an array, where every parent is ≤ its children (min heap) or ≥ its children (max heap). The array needs no pointers: the children of index `i` are at `2i + 1` and `2i + 2`, and its parent is at `(i - 1) / 2`. Insert appends and **heapifies up**, extract moves the last element to the root and **heapifies down**, both in $O(\log n)$, and a whole array can be turned into a heap in $O(n)$.
+
+This guide shows every swap of those operations, proves why building a heap is linear, implements a complete binary heap class in C++, and uses it for heap sort. Four interactive visualizers let you run each step yourself. If heaps are new to you, start with the concept: [Heap Data Structure: Min Heap, Max Heap and Applications](/posts/heap-data-structure/).
+
+> **Tree & Graph series, step 10 of 10.** Previous: [Heap Data Structure](/posts/heap-data-structure/). You should also know [level order traversal](/posts/tree-binary-tree-traversals/), which is exactly the order of a heap's array. All parts: [Trees & Graphs](/topics/trees-graphs/).
+
+---
+
+## Table of contents
+
+## What Is a Binary Heap?
+
+A **binary heap** is a [heap](/posts/heap-data-structure/) with two rules:
+
+1. **Shape:** it is a **complete binary tree**: every level is full except possibly the last, which is filled from left to right.
+2. **Order:** every parent is ≤ its children (min heap) or ≥ its children (max heap). Siblings are not ordered.
+
+The shape rule does two jobs. It keeps the height at $\lfloor \log_2 n \rfloor$, which bounds every operation, and it lets the tree live in an array with no gaps. The order rule puts the minimum (or maximum) at index 0.
+
+Most examples below use this min heap, which you get by inserting 30, 20, 50, 10, 40, 15, 100 one at a time:
+
+```text
+          10
+        /    \
+      20      15
+     /  \    /  \
+   30   40  50   100      array: [10, 20, 15, 30, 40, 50, 100]
+```
+
+## A Binary Heap Is a Complete Binary Tree
+
+A binary heap is first a binary tree, so the [tree vocabulary](/posts/tree-binary-tree-traversals/) applies: root, parent, child, leaf, level, height. What makes it a heap is one shape rule and one order rule.
+
+### What is a complete binary tree?
+
+A **complete binary tree** is a binary tree in which every level, except possibly the last, is completely filled, and all nodes in the last level are as far left as possible.
+
+Think of filling seats row by row, left to right, never skipping a seat. A heap with 8 elements has levels of 1, 2 and 4 nodes, plus one node in the leftmost position of level 3. Adding a 9th element must go immediately to its right.
+
+### Complete vs full vs perfect binary trees
+
+These three terms are easy to mix up, and exam questions love them:
+
+| Type | Rule | Can a heap have this shape? |
+| --- | --- | --- |
+| **Full** (strict) | Every node has 0 or 2 children | Only by coincidence: a heap with an even number of nodes has one parent with a single child |
+| **Complete** | All levels full except the last, which is filled left to right | **Always.** This is the heap's shape rule |
+| **Perfect** | Every internal node has 2 children and all leaves are on the same level | Only when $n = 2^k - 1$ (1, 3, 7, 15, ...) |
+
+Every perfect tree is both full and complete. A complete tree need not be full, and a full tree need not be complete. The [tree guide](/posts/tree-binary-tree-traversals/) draws all three.
+
+## How Is a Binary Heap Represented in an Array?
+
+A binary heap is stored in an array by writing its nodes **level by level, left to right**: the root goes in index 0, its two children in indices 1 and 2, the next level in indices 3 to 6, and so on. No pointers are needed, because a node's parent and children can be computed from its index.
+
+<Diagram
+  src="binary-heap/array-representation"
+  alt="The min heap 10, 20, 15, 30, 40, 50, 100 drawn as a tree with an index badge on each node, and the same values in an array with indices 0 to 6. Level 0 maps to index 0, level 1 to indices 1 and 2, level 2 to indices 3 to 6."
+/>
+
+### Parent and child index formulas (zero-based)
+
+For a node at index `i`:
+
+| Relation | Formula | Example for i = 1 (value 20) |
+| --- | --- | --- |
+| Parent | `(i - 1) / 2` (integer division) | (1 − 1) / 2 = 0 → 10 |
+| Left child | `2 * i + 1` | 3 → 30 |
+| Right child | `2 * i + 2` | 4 → 40 |
+
+A child exists only if its index is less than the heap size `n`. A node is a leaf when `2 * i + 1 >= n`, so the leaves are exactly indices $\lfloor n/2 \rfloor$ to $n - 1$, and the last node with a child is at index $\lfloor n/2 \rfloor - 1$.
+
+<Diagram
+  src="binary-heap/parent-child-index"
+  alt="The min heap with the node 20 at index 1 highlighted. Its parent 10 at index 0 and its children 30 at index 3 and 40 at index 4 are shaded. The caption works out parent (1 − 1) / 2 = 0, left 2·1 + 1 = 3 and right 2·1 + 2 = 4."
+/>
+
+**Why do the formulas work?** Level $d$ holds $2^d$ nodes and starts at index $2^d - 1$. Say node `i` is the $k$-th node on its level (counting from 0), so $i = 2^d - 1 + k$. On the next level, the $k$ nodes to its left have $2k$ children before its own, so its left child is at $(2^{d+1} - 1) + 2k = 2(2^d - 1 + k) + 1 = 2i + 1$, and the right child is next to it at $2i + 2$. Reversing either formula with integer division gives the parent: $(2i + 1 - 1)/2 = (2i + 2 - 1)/2 = i$.
+
+Some textbooks store the root at index 1 instead. Then the parent is `i / 2`, and the children are `2 * i` and `2 * i + 1`. Both conventions are correct; mixing them is a classic bug.
+
+### Why the array has no gaps
+
+A complete tree fills each level left to right before starting the next, which is exactly the order in which the array is written. So the $n$ nodes occupy indices $0$ to $n - 1$ with no holes. An arbitrary binary tree stored this way would leave empty slots wherever a child is missing, and a skewed tree of $n$ nodes could need about $2^n$ slots. Completeness is what makes the array representation compact.
+
+That compactness has practical benefits too: no pointer memory per node, and neighbouring nodes sit next to each other in memory, which is cache friendly.
+
+### Interactive: tree nodes and array indices
+
+Select any node in the tree to highlight its array cell, parent and children, or select an array cell to find its node. Insert values to watch the array grow at the end and the tree fill its bottom level from left to right.
+
+<HeapLab
+  mode="playground"
+  initial={[10, 20, 15, 30, 40, 50, 100]}
+  caption="Heap playground. Insert, extract and peek run the real algorithm; use Prev, Next and Play to replay each comparison and swap."
+/>
+
+## Core Heap Operations
+
+Every heap operation follows the same pattern: **first keep the shape complete, then repair the order** along a single root-to-leaf path. Since that path has at most $\lfloor \log_2 n \rfloor$ edges, repairs cost $O(\log n)$.
+
+### Insertion and heapify up
+
+To insert a value:
+
+1. **Append** it at the end of the array (the next free spot in the bottom level). The tree is still complete, but the new value may be smaller than its parent.
+2. **Heapify up** (also called *sift up*, *bubble up* or *percolate up*): while the value is smaller than its parent (larger, in a max heap), swap it with the parent and move up one level.
+3. Stop when the parent is ≤ the value, or when the value reaches the root.
+
+Insert 5 into our min heap `[10, 20, 15, 30, 40, 50, 100]`:
+
+- 5 goes to index 7. Its parent is index (7 − 1) / 2 = 3, value 30. 5 &lt; 30: **swap**.
+- 5 is at index 3. Parent index 1, value 20. 5 &lt; 20: **swap**.
+- 5 is at index 1. Parent index 0, value 10. 5 &lt; 10: **swap**.
+- 5 is at the root. Stop. Result: `[5, 10, 15, 20, 40, 50, 100, 30]`.
+
+<Diagram
+  src="binary-heap/heap-insertion"
+  alt="Five frames of inserting 5 into the min heap. Frame 1: 5 appended at index 7 under 30. Frame 2: 5 swaps with 30 into index 3. Frame 3: 5 swaps with 20 into index 1. Frame 4: 5 swaps with 10 into the root. Frame 5: the final array 5, 10, 15, 20, 40, 50, 100, 30, and the heap property holds."
+/>
+
+**Why does this work?** Before the insert, every edge satisfied the rule. The only edge that can break is the one above the new value. When we swap the new value `x` with its parent `p`, we know `x < p`. The other child of `p` was already ≥ `p`, so it is also ≥ `x`. And `p` moving down is still ≤ everything below it, because it was ≤ those nodes before. So each swap fixes the broken edge and only moves the possible problem one level up.
+
+**Why O(log n)?** Each swap moves up one level, and a complete tree with $n$ nodes has height $\lfloor \log_2 n \rfloor$. Worst case: the new value is the new minimum and climbs all the way. Best case: it is already ≥ its parent, $O(1)$.
+
+### Extract min / extract max and heapify down
+
+You can only remove the root efficiently. To extract it:
+
+1. **Save** the root; it is the answer.
+2. **Move the last element** into the root and shrink the array by one. The shape is complete again; the order is probably broken at the root.
+3. **Heapify down** (also *sift down*, *bubble down* or *percolate down*): compare the value with its children. In a min heap, pick the **smaller** child; if it is smaller than the value, swap and continue from that child. In a max heap, pick the **larger** child.
+4. Stop when the value is ≤ both children (≥ in a max heap), or when it reaches a leaf.
+
+Extract the minimum from `[10, 20, 15, 30, 40, 50, 100]`:
+
+- Remove 10. Move the last element, 100, to the root: `[100, 20, 15, 30, 40, 50]`.
+- 100 vs children 20 and 15. The smaller child is 15 (index 2). 15 &lt; 100: **swap**.
+- 100 at index 2 vs its only child 50 (index 5). 50 &lt; 100: **swap**.
+- 100 at index 5 has no children (2·5 + 1 = 11 ≥ 6). Stop. Result: `[15, 20, 50, 30, 40, 100]`, and 15 is the new minimum.
+
+<Diagram
+  src="binary-heap/heap-extract-min"
+  alt="Three frames of extract min. Frame 1: 10 removed and 100 moved into the root. Frame 2: 100 swaps with its smaller child 15. Frame 3: 100 swaps with its child 50, giving the array 15, 20, 50, 30, 40, 100. A final frame shows the heap property holds."
+/>
+
+**Why swap with the smaller child?** After the swap, that child becomes the parent of its former sibling. If we promoted the larger child (20 instead of 15), 20 would sit above 15 and break the rule. Promoting the smaller one keeps it ≤ its sibling automatically.
+
+The max heap version is symmetrical. Extract the maximum from `[100, 40, 50, 10, 30, 20, 15]`: move 15 to the root, swap it with the larger child 50, then with 20, giving `[50, 40, 20, 10, 30, 15]`.
+
+**Why O(log n)?** Each swap moves the value down one level, and each level costs two comparisons. At most $\lfloor \log_2 n \rfloor$ levels: $O(\log n)$.
+
+Extracting from an **empty heap** is an error (underflow). Check `empty()` first; the C++ class below throws an exception, and `std::priority_queue::pop()` on an empty queue is undefined behaviour.
+
+### Peek: get min or get max in O(1)
+
+The heap property guarantees the minimum (or maximum) is at the root, and the root is always index 0. Peeking is one array access, no comparisons, no changes: $O(1)$. On an empty heap there is nothing to return, so check `empty()` first.
+
+### Heapify up vs heapify down vs build heap
+
+The word "heapify" is used for three related things, and mixing them up is common:
+
+| Name | Direction | When it is used | Cost |
+| --- | --- | --- | --- |
+| **Heapify up** (sift up) | A node moves **toward the root** | After inserting at the end | $O(\log n)$ |
+| **Heapify down** (sift down) | A node moves **toward the leaves** | After replacing the root, and inside build heap and heap sort | $O(\log n)$ |
+| **Build heap** (often just "heapify an array") | Heapify down on every internal node, last to first | Turning an unsorted array into a heap | $O(n)$ |
+
+A quick memory aid: heapify **up** when the suspicious value is at the **bottom** (a new leaf); heapify **down** when it is at the **top** (a new root).
+
+### Interactive: heapify up and heapify down, step by step
+
+Try *Insert 5*, then *Extract root*, on the heap from the diagrams. Each operation plays automatically; press **Reset** to return to the state before the operation and step through it with **Next** and **Prev**. The highlighted nodes are the ones being compared, and the swap animates.
+
+<HeapLab
+  mode="playground"
+  initial={[10, 20, 15, 30, 40, 50, 100]}
+  caption="Heapify up and heapify down. Each step shows the comparison that decides whether to swap or stop."
+/>
+
+### Building a heap from an unsorted array
+
+Given an unsorted array, you could insert the elements one by one: $n$ inserts at $O(\log n)$ each, $O(n \log n)$ total. There is a faster **bottom-up** method, published by Robert Floyd in 1964:
+
+1. Treat the array as a complete tree as it is. It has the right shape; only the order is wrong.
+2. Every leaf (indices $\lfloor n/2 \rfloor$ to $n - 1$) is already a valid one-element heap.
+3. For `i` from $\lfloor n/2 \rfloor - 1$ down to `0`, **heapify down** from `i`.
+
+When we heapify down from `i`, both subtrees of `i` are already heaps (we processed them earlier, since they have larger indices), so heapify down makes the subtree rooted at `i` a heap. When `i` reaches 0, the whole array is a heap.
+
+Build a min heap from `[4, 10, 3, 5, 1]` ($n = 5$, so start at index $\lfloor 5/2 \rfloor - 1 = 1$):
+
+- `i = 1` (value 10): children 5 and 1. Smaller is 1, and 1 &lt; 10: **swap** → `[4, 1, 3, 5, 10]`. 10 is now a leaf.
+- `i = 0` (value 4): children 1 and 3. Smaller is 1, and 1 &lt; 4: **swap** → `[1, 4, 3, 5, 10]`. Continue at index 1: 4 vs children 5 and 10, and 4 ≤ 5: stop.
+- Result: `[1, 4, 3, 5, 10]`.
+
+<Diagram
+  src="binary-heap/build-heap"
+  alt="Four frames of building a min heap from 4, 10, 3, 5, 1. Frame 1: the input as a tree with index 1 highlighted. Frame 2: 10 swaps with 1. Frame 3: 4 swaps with 1 at the root. Frame 4: the final min heap 1, 4, 3, 5, 10."
+/>
+
+The same input as a **max heap**: index 1 (10 vs 5 and 1) is fine; at the root, 4 swaps with 10, then 4 swaps with 5. Result: `[10, 5, 3, 4, 1]`.
+
+### Interactive: build heap
+
+Type any array (up to 15 numbers), choose min or max, and step through the bottom-up construction. Each heapify call and every swap appears as its own step.
+
+<HeapLab
+  mode="build"
+  initial={[4, 10, 3, 5, 1]}
+  caption="Bottom-up build heap. Leaves are skipped; heapify down runs from the last internal node back to the root."
+/>
+
+### Why is build heap O(n) and not O(n log n)?
+
+Each heapify down costs at most the **height of the node it starts from**, not the height of the whole tree. And most nodes are near the bottom, where heights are tiny:
+
+- about $n/2$ nodes are leaves: height 0, **no work** (we skip them);
+- about $n/4$ nodes have height 1: at most 1 swap each;
+- about $n/8$ nodes have height 2: at most 2 swaps each;
+- only the root has height $\log_2 n$.
+
+Adding it up, the total number of swaps is at most
+
+$$
+\sum_{h=0}^{\lfloor \log_2 n \rfloor} \frac{n}{2^{h+1}} \cdot h \;=\; \frac{n}{2} \sum_{h \ge 0} \frac{h}{2^h} \;\le\; \frac{n}{2} \cdot 2 \;=\; n
+$$
+
+because $\sum_{h \ge 0} h/2^h = 2$. So build heap is $O(n)$.
+
+Inserting one by one is slower because it uses heapify **up**: the many nodes near the bottom are the ones that might travel the full height $\log_2 n$. Bottom-up construction makes the many nodes travel short distances and only the few nodes near the root travel far. In practice, if you already have all the data, build the heap in one go instead of inserting one at a time. In C++ that is `std::make_heap`, or the `priority_queue` constructor that takes a range.
+
+## Implementing a Binary Heap in C++
+
+Below is a complete, compilable binary heap class. It stores the elements in a `std::vector<int>`, and one `bool` chosen in the constructor decides whether it is a min heap or a max heap. All comparisons go through one helper, `higherPriority(a, b)`, which is the only place where min and max differ.
+
+```cpp file="binary_heap.cpp"
+#include <iostream>
+#include <stdexcept>
+#include <vector>
+using namespace std;
+
+class BinaryHeap {
+public:
+    // isMinHeap = true: smallest value on top. false: largest value on top.
+    explicit BinaryHeap(bool isMinHeap = true) : isMin(isMinHeap) {}
+
+    void insert(int value) {
+        data.push_back(value);          // 1. take the next free spot
+        heapifyUp(data.size() - 1);     // 2. move it up until it fits
+    }
+
+    int getTop() const {
+        if (empty()) {
+            throw out_of_range("getTop() called on an empty heap");
+        }
+        return data[0];
+    }
+
+    int extractTop() {
+        if (empty()) {
+            throw out_of_range("extractTop() called on an empty heap");
+        }
+        int top = data[0];
+        data[0] = data.back();          // 1. last element fills the root
+        data.pop_back();                // 2. shrink; the tree stays complete
+        if (!empty()) {
+            heapifyDown(0);             // 3. move the new root down until it fits
+        }
+        return top;
+    }
+
+    // Replace the contents with values and turn them into a heap in O(n).
+    void buildHeap(const vector<int>& values) {
+        data = values;
+        for (int i = static_cast<int>(data.size()) / 2 - 1; i >= 0; i--) {
+            heapifyDown(i);
+        }
+    }
+
+    bool empty() const { return data.empty(); }
+    size_t size() const { return data.size(); }
+
+    void print() const {
+        cout << "[";
+        for (size_t i = 0; i < data.size(); i++) {
+            cout << (i ? ", " : "") << data[i];
+        }
+        cout << "]\n";
+    }
+
+private:
+    vector<int> data;
+    bool isMin;
+
+    static size_t parent(size_t i) { return (i - 1) / 2; }
+    static size_t left(size_t i) { return 2 * i + 1; }
+    static size_t right(size_t i) { return 2 * i + 2; }
+
+    // True when a belongs above b: smaller in a min heap, larger in a max heap.
+    bool higherPriority(int a, int b) const {
+        return isMin ? a < b : a > b;
+    }
+
+    void heapifyUp(size_t i) {
+        while (i > 0 && higherPriority(data[i], data[parent(i)])) {
+            swap(data[i], data[parent(i)]);
+            i = parent(i);
+        }
+    }
+
+    void heapifyDown(size_t i) {
+        size_t n = data.size();
+        while (true) {
+            size_t best = i;
+            size_t l = left(i);
+            size_t r = right(i);
+            if (l < n && higherPriority(data[l], data[best])) {
+                best = l;
+            }
+            if (r < n && higherPriority(data[r], data[best])) {
+                best = r;
+            }
+            if (best == i) {
+                break;                  // both children fit: done
+            }
+            swap(data[i], data[best]);
+            i = best;
+        }
+    }
+};
+
+int main() {
+    BinaryHeap minHeap;                 // min heap (the default)
+    for (int x : {30, 20, 50, 10, 40, 15, 100}) {
+        minHeap.insert(x);
+    }
+    cout << "Min heap array: ";
+    minHeap.print();
+    cout << "Min: " << minHeap.getTop() << "\n";
+
+    minHeap.insert(5);
+    cout << "After insert(5): ";
+    minHeap.print();
+
+    cout << "Extract order: ";
+    while (!minHeap.empty()) {
+        cout << minHeap.extractTop() << " ";
+    }
+    cout << "\n";
+
+    BinaryHeap maxHeap(false);          // max heap
+    maxHeap.buildHeap({4, 10, 3, 5, 1});
+    cout << "buildHeap({4, 10, 3, 5, 1}) as max heap: ";
+    maxHeap.print();
+    cout << "Max: " << maxHeap.getTop() << ", size: " << maxHeap.size() << "\n";
+
+    // Edge cases: duplicates, negatives, a single element, an empty heap.
+    BinaryHeap dup;
+    dup.buildHeap({3, -2, 3, -2, 0});
+    cout << "Duplicates and negatives: ";
+    while (!dup.empty()) {
+        cout << dup.extractTop() << " ";
+    }
+    cout << "\n";
+
+    BinaryHeap one;
+    one.insert(42);
+    cout << "Single element: top " << one.getTop() << ", extract " << one.extractTop()
+         << ", empty now? " << (one.empty() ? "yes" : "no") << "\n";
+
+    try {
+        one.extractTop();
+    } catch (const out_of_range& e) {
+        cout << "Error: " << e.what() << "\n";
+    }
+    return 0;
+}
+```
+
+Output:
+
+```text
+Min heap array: [10, 20, 15, 30, 40, 50, 100]
+Min: 10
+After insert(5): [5, 10, 15, 20, 40, 50, 100, 30]
+Extract order: 5 10 15 20 30 40 50 100
+buildHeap({4, 10, 3, 5, 1}) as max heap: [10, 5, 3, 4, 1]
+Max: 10, size: 5
+Duplicates and negatives: -2 -2 0 3 3
+Single element: top 42, extract 42, empty now? yes
+Error: extractTop() called on an empty heap
+```
+
+### How the implementation works
+
+- **`data`**: the array. Index 0 is the root; the formulas from the array section are the private helpers `parent`, `left` and `right`.
+- **`higherPriority(a, b)`**: returns `true` when `a` must sit above `b`. For a min heap that is `a < b`, for a max heap `a > b`. Using strict comparisons means equal values never swap, so duplicates are handled correctly and no work is wasted.
+- **`insert`**: `push_back` keeps the tree complete, then `heapifyUp` repairs the order. The `i > 0` check stops at the root, where there is no parent.
+- **`heapifyDown`**: finds the best of the node and its (up to two) children. If the node itself is best, the subtree is a heap and we stop. The `l < n` and `r < n` checks handle nodes with zero or one child, which happen in the last two levels.
+- **`extractTop`**: copies the last element over the root, removes the last slot, then heapifies down. With a single element, `data[0] = data.back()` copies the element onto itself and `pop_back` empties the heap, so there is nothing to heapify. That is why the `if (!empty())` check comes before `heapifyDown(0)`.
+- **`buildHeap`**: copies the input and heapifies down from index `n / 2 - 1` to 0. The loop variable is a signed `int`, because a `size_t` counting down past 0 would wrap around to a huge number and never stop.
+- **`getTop` / `extractTop` on an empty heap** throw `std::out_of_range` instead of reading invalid memory.
+
+Edge cases the program checks:
+
+| Case | Behaviour |
+| --- | --- |
+| Empty heap | `empty()` is true; `getTop()` and `extractTop()` throw `out_of_range` |
+| Single element | It is the root; extracting it leaves an empty heap |
+| Duplicates (`3, 3`) | Equal values never swap; both come out in order |
+| Negative numbers | Compared like any other `int` |
+| `buildHeap` on 0 or 1 elements | `n / 2 - 1` is −1, so the loop body never runs |
+
+### Or use `std::priority_queue`
+
+The C++ standard library ships a binary heap: `priority_queue<int>` is a max heap and `priority_queue<int, vector<int>, greater<int>>` is a min heap. Its `push`, `top` and `pop` are exactly `insert`, `getTop` and `extractTop` above. Usage, method table and pitfalls are in [Using a Heap in C++: std::priority_queue](/posts/heap-data-structure/#using-a-heap-in-c-stdpriority_queue).
+
+### When to write your own binary heap
+
+**Use `std::priority_queue`** (or `std::make_heap`, `push_heap` and `pop_heap` on a vector) for almost everything: contests, interviews that are not about heaps, and production code. It is tested, generic and fast.
+
+**Write your own heap** when:
+
+- the interview or exam question is "implement a heap";
+- you need operations `priority_queue` does not offer: iterating over the elements, **decrease-key** or deleting an arbitrary element (an *indexed heap* that remembers each item's position), or a d-ary heap;
+- you need to know exactly what happens for a course or for teaching.
+
+## Binary Heap Time and Space Complexity
+
+| Operation | Time complexity | Why |
+| --- | --- | --- |
+| Get min / max (peek) | $O(1)$ | The answer is always at index 0 |
+| Insert | $O(\log n)$ | Append, then at most one swap per level going up |
+| Extract min / max | $O(\log n)$ | Replace root, then at most one swap per level going down |
+| Heapify up | $O(\log n)$ | Bounded by the tree height $\lfloor \log_2 n \rfloor$ |
+| Heapify down | $O(\log n)$ | Bounded by the tree height, 2 comparisons per level |
+| Build heap (bottom-up) | $O(n)$ | Most nodes are near the bottom and move only a little |
+| Search for an arbitrary element | $O(n)$ | The heap order gives no direction to search in |
+| Delete an arbitrary element (index known) | $O(\log n)$ | Replace with the last element, then heapify up or down |
+| Heap sort | $O(n \log n)$ | Build $O(n)$, then $n - 1$ extractions of $O(\log n)$ |
+| Space | $O(n)$ | One array slot per element, no pointers |
+
+Everything rests on one fact: **a complete binary tree with $n$ nodes has height $\lfloor \log_2 n \rfloor$.** Level $d$ holds $2^d$ nodes, so $h$ full levels hold $2^{h+1} - 1$ nodes. A million elements fit in 20 levels, so an insert or extract on a million-element heap makes at most about 20 swaps.
+
+Heapify up and heapify down use $O(1)$ extra space when written as loops, as in the C++ class above. A recursive heapify down uses $O(\log n)$ stack space.
+
+## Heap Sort
+
+**Heap sort** is a comparison-based sorting algorithm that builds a max heap from the array and then repeatedly swaps the maximum to the end, shrinking the heap by one each time. It sorts in place in $O(n \log n)$ time, in every case.
+
+### How heap sort works
+
+To sort in **ascending** order, use a **max heap**:
+
+1. **Build a max heap** from the whole array, bottom-up: $O(n)$.
+2. **Swap the root with the last element of the heap.** The largest remaining value is now in its final position.
+3. **Reduce the heap size by one.** That last slot now belongs to the sorted part and is never touched again.
+4. **Heapify down** from the root inside the smaller heap to restore the max heap property.
+5. Repeat steps 2 to 4 until the heap has one element.
+
+A max heap gives ascending order because each extracted maximum is placed at the **end** of the array, filling it from right to left. The array is split into two parts: the heap at the front and the sorted elements at the back.
+
+<Diagram
+  src="binary-heap/heap-sort"
+  alt="Five frames of heap sort on 4, 10, 3, 5, 1. Frame 1: the max heap 10, 5, 3, 4, 1. Frame 2: 10 moved to the end, heap 5, 4, 3, 1. Frame 3: 5 placed, heap 4, 1, 3. Frame 4: 4 placed, heap 3, 1. Frame 5: the sorted array 1, 3, 4, 5, 10, with the sorted cells shaded green."
+/>
+
+### Heap sort in C++
+
+```cpp file="heap_sort.cpp"
+#include <iostream>
+#include <vector>
+using namespace std;
+
+// Sift a[i] down inside the max heap a[0..n).
+void heapifyDown(vector<int>& a, int n, int i) {
+    while (true) {
+        int largest = i;
+        int l = 2 * i + 1;
+        int r = 2 * i + 2;
+        if (l < n && a[l] > a[largest]) {
+            largest = l;
+        }
+        if (r < n && a[r] > a[largest]) {
+            largest = r;
+        }
+        if (largest == i) {
+            return;
+        }
+        swap(a[i], a[largest]);
+        i = largest;
+    }
+}
+
+void heapSort(vector<int>& a) {
+    int n = static_cast<int>(a.size());
+    for (int i = n / 2 - 1; i >= 0; i--) {   // 1. build a max heap: O(n)
+        heapifyDown(a, n, i);
+    }
+    for (int end = n - 1; end > 0; end--) {  // 2. n - 1 extractions
+        swap(a[0], a[end]);                  //    largest goes to its final place
+        heapifyDown(a, end, 0);              //    restore the heap in a[0..end)
+    }
+}
+
+void print(const vector<int>& a) {
+    for (int x : a) {
+        cout << x << " ";
+    }
+    cout << "\n";
+}
+
+int main() {
+    vector<vector<int>> tests = {
+        {4, 10, 3, 5, 1},
+        {1, 2, 3, 4, 5},
+        {5, 4, 3, 2, 1},
+        {3, -1, 3, 0, -1, 2},
+        {7},
+        {},
+    };
+    for (auto& a : tests) {
+        heapSort(a);
+        print(a);
+    }
+    return 0;
+}
+```
+
+Output (the last line is the empty array):
+
+```text
+1 3 4 5 10
+1 2 3 4 5
+1 2 3 4 5
+-1 -1 0 2 3 3
+7
+```
+
+The tests cover already-sorted input, reversed input, duplicates with negatives, a single element and an empty array. `heapifyDown` takes the heap size `n` as a parameter, which is how the sorted part at the end is protected: elements at index `n` and beyond are invisible to it.
+
+### Interactive: heap sort visualizer
+
+Enter an array and step through the whole sort. Nodes and cells in the heap part are normal; the sorted part is greyed and underlined in the array, and drawn dashed in the tree.
+
+<HeapLab
+  mode="sort"
+  initial={[4, 10, 3, 5, 1]}
+  caption="Heap sort with a max heap: build the heap, then swap the root to the end and heapify down, until the heap is empty."
+/>
+
+### Heap sort complexity and stability
+
+- **Time:** $O(n \log n)$ in the best, average and worst case. Building is $O(n)$; each of the $n - 1$ extractions is $O(\log n)$.
+- **Space:** $O(1)$ extra, because the heap lives inside the input array and heapify down is a loop.
+- **Not stable:** equal elements can change relative order. Sort `[2a, 2b, 1]` (two 2s labelled by original position): the max heap is `[2a, 2b, 1]`; swapping the root to the end gives `[1, 2b, 2a]`; heapify gives `[2b, 1, 2a]`; the last swap gives `[1, 2b, 2a]`. The two 2s came out reversed.
+
+In practice, quicksort is usually faster because it reads memory sequentially, while heap sort jumps between `i` and `2i + 1`. Heap sort's value is its **guaranteed** $O(n \log n)$ with $O(1)$ extra memory. That is why introsort (used by `std::sort` in common implementations) switches to heap sort when quicksort's recursion gets too deep.
+
+## Common Binary Heap Mistakes
+
+1. **Confusing complete and full binary trees.** A heap must be *complete* (filled left to right). It does not need to be *full*: a heap of 8 nodes has one parent with a single left child. And a full tree with a gap in the last level is not a valid heap shape.
+2. **Using the wrong index formulas.** With zero-based arrays: parent `(i - 1) / 2`, children `2 * i + 1` and `2 * i + 2`. The one-based formulas `i / 2`, `2 * i`, `2 * i + 1` only work if the root is at index 1. Mixing them silently corrupts the heap.
+3. **Forgetting to restore the heap property.** Changing `data[i]` directly, or removing the root without heapifying down, leaves an invalid heap whose `top()` may be wrong. After changing a value, heapify up if it got smaller (min heap) or down if it got larger.
+4. **Confusing heapify up and heapify down.** Up repairs a new value at the bottom (after insert); down repairs a new value at the top (after extract, and in build heap). In heapify down, swap with the **smaller** child for a min heap, the **larger** for a max heap, never just the left one.
+5. **Assuming build heap is O(n log n).** Bottom-up construction is $O(n)$. Only inserting the elements one by one costs $O(n \log n)$.
+
+Conceptual mix-ups (heap vs BST, sorted siblings, searching in $O(\log n)$) are in the [heap data structure guide](/posts/heap-data-structure/#common-mistakes-and-misconceptions).
+
+## Practice Problems
+
+Implement these with your own `BinaryHeap` class first, then with `std::priority_queue`. The full beginner-to-advanced problem set is in the [heap data structure guide](/posts/heap-data-structure/#heap-practice-problems).
+
+| Problem | What it practises |
+| --- | --- |
+| [Heap Operations (Codeforces 681C)](https://codeforces.com/problemset/problem/681/C) | insert, getMin and removeMin on a log |
+| [Last Stone Weight (LeetCode 1046)](https://leetcode.com/problems/last-stone-weight/) | Max heap extract and insert |
+| [Kth Largest Element in a Stream (LeetCode 703)](https://leetcode.com/problems/kth-largest-element-in-a-stream/) | Min heap of size K |
+| [Sort an Array (LeetCode 912)](https://leetcode.com/problems/sort-an-array/) | Implement heap sort |
+
+## Frequently Asked Questions
+
+### Why does a binary heap use an array instead of nodes and pointers?
+
+Because a complete tree has no gaps, so its level order fits an array exactly, and the parent and children of index `i` are computed by arithmetic. That saves two or three pointers per element and keeps related elements close in memory. Finding "the last node" for insert and extract is also trivial: it is `data[n - 1]`.
+
+### What is the time complexity of heap sort?
+
+$O(n \log n)$ in the best, average and worst case, with $O(1)$ extra space. Building the max heap is $O(n)$, and the $n - 1$ extractions cost $O(\log n)$ each. Heap sort is not stable.
+
+### Why is build heap O(n) and not O(n log n)?
+
+Bottom-up build heap runs heapify down from each internal node, and each call costs at most the height of its starting node. About half the nodes are leaves (no work), a quarter move at most one level, an eighth at most two, and so on. The sum $\sum_h h \cdot n/2^{h+1}$ is at most $n$. Inserting the elements one by one, by contrast, is $O(n \log n)$.
+
+### Should I use 0-based or 1-based indexing?
+
+Either works if you are consistent. Zero-based (root at 0): parent `(i - 1) / 2`, children `2i + 1`, `2i + 2`. One-based (root at 1): parent `i / 2`, children `2i`, `2i + 1`. C++ arrays and vectors are zero-based, so this guide uses that.
+
+## Conclusion and Next Steps
+
+You now know that:
+
+- a **binary heap** is a **complete binary tree** with the heap property, stored level by level in an array;
+- the parent of index `i` is **`(i - 1) / 2`** and its children are **`2i + 1`** and **`2i + 2`**, and completeness means no gaps;
+- **insert** appends and **heapifies up**, **extract** moves the last element to the root and **heapifies down**, both $O(\log n)$; **peek** is $O(1)$;
+- **build heap** is **$O(n)$** because most nodes are near the leaves and barely move;
+- **heap sort** is $O(n \log n)$, in place, and not stable.
+
+Where to go next:
+
+1. Revisit the uses of heaps (Dijkstra, Prim, top-K, merging, scheduling) in the [heap data structure guide](/posts/heap-data-structure/#applications-of-heaps), now that you know what happens inside.
+2. Learn the graph traversals Dijkstra and Prim build on in [What Are DFS and BFS?](/posts/what-is-dfs-and-bfs/) and [DFS vs BFS](/posts/dfs-vs-bfs/).
+3. Practise **priority queue** problems and **graph algorithms**: Dijkstra, Prim and the two-heap median are the patterns interviewers reuse most.
+
+The whole series is on the [Trees & Graphs topic hub](/topics/trees-graphs/).
