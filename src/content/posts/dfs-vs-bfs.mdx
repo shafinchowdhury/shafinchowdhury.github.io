@@ -18,6 +18,7 @@ related:
   - tree-interview-questions
   - queue-vs-stack-in-cpp
   - top-5-queue-problems-in-cpp
+  - heap-data-structure
 ---
 
 import Diagram from "@/components/Diagram.astro";
@@ -27,7 +28,7 @@ import TraversalPlayer from "@/components/TraversalPlayer.astro";
 
 This article compares the two algorithms side by side on the **same graph**: how they explore, their traversal orders, complexity and memory, and C++ implementations of the classic applications (shortest path, cycle detection, connected components), followed by the interview questions built on them.
 
-> **Tree & Graph series, step 8 of 8.** New to graphs? Start with [What Are DFS and BFS?](/posts/what-is-dfs-and-bfs/), which introduces graphs, stacks and queues from scratch.
+> **Tree & Graph series, step 8 of 10.** New to graphs? Start with [What Are DFS and BFS?](/posts/what-is-dfs-and-bfs/), which introduces graphs, stacks and queues from scratch. Next: [Heap Data Structure: Min Heap, Max Heap and Applications](/posts/heap-data-structure/), the priority queue behind Dijkstra's algorithm.
 
 ---
 
@@ -515,8 +516,9 @@ Yes. Preorder, inorder and postorder traversals are DFS; level-order traversal i
 
 ## Next Steps
 
-You have completed the series. To keep practising:
+To keep practising:
 
 1. Revisit the [beginner's guide to DFS and BFS](/posts/what-is-dfs-and-bfs/) and try its exercises from different start nodes.
 2. Apply BFS to trees in the [tree interview questions](/posts/tree-interview-questions/) (level order, minimum depth) and solve queue-based problems in [Top 5 Queue Problems in C++](/posts/top-5-queue-problems-in-cpp/).
 3. Review why DFS needs a stack and BFS a queue in [Queue vs Stack in C++](/posts/queue-vs-stack-in-cpp/).
+4. **Next in the series:** [the heap data structure](/posts/heap-data-structure/). Replace BFS's queue with a min heap and you get Dijkstra's shortest path algorithm for weighted graphs.

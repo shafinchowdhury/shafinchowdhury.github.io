@@ -18,6 +18,7 @@ related:
   - bst-interview-questions
   - bst-questions-university-exams-bangladesh
   - tree-interview-questions
+  - heap-data-structure
 ---
 
 import Diagram from "@/components/Diagram.astro";
@@ -27,7 +28,7 @@ A **binary search tree (BST)** is a binary tree with one extra rule: for every n
 
 This guide implements every core BST operation in C++, recursively and iteratively, with diagrams for the cases students most often get wrong, especially **deleting a node with two children**.
 
-> **Tree & Graph series, step 2 of 8.** Previous: [Trees, Binary Trees & Traversals](/posts/tree-binary-tree-traversals/). Next: [Tree Interview Questions](/posts/tree-interview-questions/). All parts: [Trees & Graphs](/topics/trees-graphs/).
+> **Tree & Graph series, step 2 of 10.** Previous: [Trees, Binary Trees & Traversals](/posts/tree-binary-tree-traversals/). Next: [Tree Interview Questions](/posts/tree-interview-questions/). All parts: [Trees & Graphs](/topics/trees-graphs/).
 
 ---
 
@@ -784,7 +785,7 @@ Both are correct and produce valid BSTs, just different shapes. Use whichever yo
 
 ### Is a heap a BST?
 
-No. A binary heap orders parent against children only (parent ≤ children in a min-heap) and must be a complete tree. It cannot search for an arbitrary key in $O(\log n)$. More on this in the [tree interview questions](/posts/tree-interview-questions/).
+No. A binary heap orders parent against children only (parent ≤ children in a min-heap) and must be a complete tree. It cannot search for an arbitrary key in $O(\log n)$. The [heap data structure guide](/posts/heap-data-structure/) compares the two side by side.
 
 ## Next Steps
 

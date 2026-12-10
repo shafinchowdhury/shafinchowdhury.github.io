@@ -1,0 +1,515 @@
+---
+title: "Heap Data Structure: Min Heap, Max Heap, Priority Queue and Applications"
+seoTitle: "Heap Data Structure in C++: Min Heap, Max Heap & Uses"
+keyword: "heap data structure"
+author: "Shafin Chowdhury"
+pubDatetime: 2026-12-10T10:00:00+06:00
+featured: false
+draft: false
+tags:
+  - cpp
+  - data-structures
+  - heap
+  - priority-queue
+  - trees
+  - beginners
+description: "Heap data structure explained: min heap vs max heap, heap vs BST, types of heaps, priority_queue in C++, time complexity and real applications like Dijkstra."
+related:
+  - binary-heap
+  - binary-search-tree-bst
+  - dfs-vs-bfs
+  - tree-binary-tree-traversals
+---
+
+import Diagram from "@/components/Diagram.astro";
+import HeapLab from "@/components/HeapLab.astro";
+
+A **heap data structure** is a tree-based structure that keeps the smallest (or the largest) value at the top, so you can read it instantly and remove it quickly. In a **min heap** every parent is less than or equal to its children, so the minimum is at the root; in a **max heap** every parent is greater than or equal to its children, so the maximum is at the root. Reading the top takes $O(1)$, and inserting or removing takes $O(\log n)$.
+
+This guide covers the concept: why heaps exist, min heap vs max heap, how a heap differs from a binary search tree, the main kinds of heaps, how to use one in C++ with `std::priority_queue`, and the algorithms that depend on heaps, from Dijkstra to top-K queries. How a binary heap works inside (the array layout, heapify, build heap and heap sort) is covered in the companion article, [Binary Heap in C++](/posts/binary-heap/).
+
+> **Tree & Graph series, step 9 of 10.** You should know [binary trees](/posts/tree-binary-tree-traversals/). Comparing with the [Binary Search Tree (BST)](/posts/binary-search-tree-bst/) helps too. Next: [Binary Heap in C++](/posts/binary-heap/). All parts: [Trees & Graphs](/topics/trees-graphs/).
+
+---
+
+## Table of contents
+
+## What Is a Heap?
+
+A **heap** is a tree in which every node's value is ordered relative to its children: in a min heap no child is smaller than its parent, so the minimum sits at the root. Nothing else is promised. The left and right subtrees are not sorted, and two siblings can appear in any order.
+
+That single rule is enough to answer one question very fast: **"What is the smallest (or largest) item right now?"**
+
+```text
+          10            ← root: the minimum, read in O(1)
+        /    \
+      20      15        ← siblings: any order
+     /  \    /  \
+   30   40  50   100    ← every parent ≤ its children
+```
+
+### What is a binary heap?
+
+A **binary heap** is the most common heap: a **complete binary tree** (every level full except possibly the last, which fills from left to right) with the heap ordering rule. Because it is complete, it fits in a plain array with no pointers. "Heap" in interviews, textbooks and `std::priority_queue` almost always means a binary heap. Its internals have their own guide: [Binary Heap in C++](/posts/binary-heap/).
+
+### Why do we need a heap?
+
+Many programs repeatedly need "the most urgent item next" while new items keep arriving:
+
+- an operating system picks the highest-priority process to run next;
+- Dijkstra's algorithm picks the unvisited vertex with the smallest distance;
+- an event simulator processes the event with the earliest timestamp;
+- a leaderboard keeps only the top 10 scores out of millions.
+
+Look at the obvious alternatives for a stream of inserts mixed with "remove the minimum":
+
+- **Unsorted array:** insert is $O(1)$, but finding the minimum scans everything: $O(n)$.
+- **Sorted array:** the minimum is at one end, but every insert shifts elements: $O(n)$.
+- **Heap:** both operations are $O(\log n)$, and peeking is $O(1)$.
+
+A heap does *less* work than a sorted structure because it only maintains a **partial order**. It never decides whether 20 comes before 15 if neither is the current minimum. Skipping that work is exactly where the speed comes from.
+
+### Real-world applications of heaps
+
+| Where | What the heap holds | Why a heap |
+| --- | --- | --- |
+| Task schedulers, job queues | Jobs keyed by priority or deadline | Always run the most urgent job next |
+| Dijkstra, Prim, A* search | Vertices keyed by tentative distance or cost | Pick the cheapest frontier vertex repeatedly |
+| Event-driven simulations, timers | Events keyed by time | Process the earliest event next |
+| Top-K queries, leaderboards | The K best items seen so far | Keep memory at $O(K)$ on huge streams |
+| Streaming median | Two heaps: lower half and upper half | Median in $O(1)$ after each $O(\log n)$ insert |
+| Merging sorted files (external sort) | The current head of each file | Pick the smallest head among K files |
+| Huffman coding (compression) | Subtrees keyed by frequency | Merge the two least frequent subtrees |
+
+### Heap data structure vs heap memory
+
+The words are the same, the ideas are unrelated:
+
+- The **heap data structure** is the ordered tree described in this article.
+- The **heap in memory** is the region where a program allocates memory at runtime, with `new`/`delete` in C++ or `malloc`/`free` in C. Nothing in it is ordered like a heap; the name is historical. See [Dynamic Memory Allocation in C++](/posts/dynamic-memory-allocation/) for that topic.
+
+A `std::priority_queue` you create inside a function stores its elements in a `std::vector`, whose buffer happens to live in heap *memory*. That coincidence is the only connection.
+
+## Min Heap and Max Heap
+
+There are two directions a heap can be ordered in. Both have the same shape and the same algorithms; only one comparison changes.
+
+### The heap ordering property
+
+- **Min heap property:** for every node `i` other than the root, `parent(i) ≤ i`.
+- **Max heap property:** for every node `i` other than the root, `parent(i) ≥ i`.
+
+Because "≤" is transitive, the property spreads down the whole tree: every node is ≤ every node in its subtree. So the root is ≤ everything, which is why the minimum is always at the root. The rule says nothing about nodes that are not ancestor and descendant, such as siblings or cousins.
+
+### Min heap
+
+In a **min heap**, every parent is **less than or equal to** its children, so the **minimum** element is at the root.
+
+<Diagram
+  src="heap-data-structure/min-heap"
+  alt="Min heap with root 10 at index 0, children 20 at index 1 and 15 at index 2, and leaves 30, 40, 50 and 100 at indices 3 to 6. The array below reads 10, 20, 15, 30, 40, 50, 100."
+/>
+
+Check the rule edge by edge: 10 ≤ 20, 10 ≤ 15, 20 ≤ 30, 20 ≤ 40, 15 ≤ 50, 15 ≤ 100. All hold, so this is a valid min heap. This is the heap you get by inserting 30, 20, 50, 10, 40, 15, 100 one at a time, and it is the running example for the rest of the article.
+
+### Max heap
+
+In a **max heap**, every parent is **greater than or equal to** its children, so the **maximum** element is at the root.
+
+<Diagram
+  src="heap-data-structure/max-heap"
+  alt="Max heap with root 100 at index 0, children 40 at index 1 and 50 at index 2, and leaves 10, 30, 20 and 15 at indices 3 to 6. The array below reads 100, 40, 50, 10, 30, 20, 15."
+/>
+
+### Siblings do not need to be sorted
+
+In the min heap, the left child 20 is larger than the right child 15. In the max heap, the left child 40 is smaller than the right child 50. Both heaps are valid. Swapping two sibling subtrees never breaks the heap property, so the same set of values has many valid heaps. That is also why the array of a heap is **not** sorted: `[10, 20, 15, 30, 40, 50, 100]` has 20 before 15.
+
+### Min heap vs max heap
+
+| | Min heap | Max heap |
+| --- | --- | --- |
+| Order rule | parent ≤ children | parent ≥ children |
+| Root holds | The minimum | The maximum |
+| Extract removes | The smallest element | The largest element |
+| Repeated extraction gives | Ascending order | Descending order |
+| C++ standard library | `priority_queue<int, vector<int>, greater<int>>` | `priority_queue<int>` (the default) |
+| Typical uses | Dijkstra, Prim, event queues, merge K lists, K largest | Heap sort (ascending), K smallest, "largest first" scheduling |
+
+To turn a min heap algorithm into a max heap algorithm, flip the comparison. With numbers you can also store `-x` in a min heap to simulate a max heap, a common trick in competitive programming.
+
+### Try it: min heap and max heap playground
+
+Switch between min heap and max heap, insert numbers (duplicates and negatives are fine), extract or peek at the root, and watch each comparison and swap. The status line checks the heap property after every step. Select a node to see its parent and children.
+
+<HeapLab
+  mode="playground"
+  initial={[10, 20, 15, 30, 40, 50, 100]}
+  caption="Heap playground. Insert, extract and peek run the real algorithm; use Prev, Next and Play to replay each comparison and swap."
+/>
+
+## Is a Heap a Binary Search Tree?
+
+**No.** A heap is not a binary search tree. Both are binary trees, but their ordering rules point in different directions:
+
+- A **BST** orders **left against right**: left subtree &lt; node &lt; right subtree. That total order lets you search for any key by walking one path.
+- A **heap** orders **parent against children**: the parent is ≤ (min heap) or ≥ (max heap) both children. It does not care which child is bigger.
+
+The same seven keys arranged under each rule:
+
+<Diagram
+  src="heap-data-structure/binary-tree-vs-bst-vs-heap"
+  alt="Three trees built from the same seven keys 10, 15, 20, 30, 40, 50, 100. Left: a plain binary tree with root 30 and no ordering. Middle: a BST with root 30, left child 15 with children 10 and 20, right child 50 with children 40 and 100. Right: a min heap with root 10, children 20 and 15, and leaves 30, 40, 50, 100."
+/>
+
+| | Binary tree | Binary search tree | Binary heap |
+| --- | --- | --- | --- |
+| Shape rule | At most 2 children | At most 2 children | Must be **complete** |
+| Order rule | None | left subtree &lt; node &lt; right subtree | parent ≤ children (min) or ≥ (max) |
+| Fast question it answers | None | "Is key x present?" in $O(h)$ | "What is the min (or max)?" in $O(1)$ |
+| Inorder traversal gives | Nothing special | Sorted order | Nothing special |
+| Usual storage | Nodes and pointers | Nodes and pointers | A single array |
+
+So when you search a heap for 40, the root 10 tells you nothing about which side 40 is on. You may have to check every node: $O(n)$.
+
+## Types of Heaps
+
+The binary heap is the default, but it is one member of a family. They all keep the minimum (or maximum) at a root; they differ in how cheaply they merge two heaps or decrease a key.
+
+| Heap | Shape | Insert | Extract min | Decrease key | Merge two heaps | Used for |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Binary heap** | Complete binary tree in an array | $O(\log n)$ | $O(\log n)$ | $O(\log n)$ | $O(n)$ | Almost everything: `std::priority_queue`, heap sort |
+| **d-ary heap** | Complete tree with d children per node | $O(\log_d n)$ | $O(d \log_d n)$ | $O(\log_d n)$ | $O(n)$ | Insert-heavy workloads; shallower tree |
+| **Binomial heap** | Forest of binomial trees | $O(1)$ amortized | $O(\log n)$ | $O(\log n)$ | $O(\log n)$ | Mergeable priority queues |
+| **Fibonacci heap** | Lazy forest of trees | $O(1)$ | $O(\log n)$ amortized | $O(1)$ amortized | $O(1)$ | Theoretical bound for Dijkstra and Prim |
+| **Pairing heap** | Single multiway tree | $O(1)$ | $O(\log n)$ amortized | fast in practice (amortized) | $O(1)$ | Simple, fast mergeable heap in practice |
+
+*Amortized* means the cost averaged over a sequence of operations; a single operation can be slower. For learning, interviews and contests, the binary heap is the one to know first, so the rest of this series uses it.
+
+## Using a Heap in C++: `std::priority_queue`
+
+The C++ standard library already provides a binary heap: `std::priority_queue` in `<queue>`. It is a container adapter that keeps a `std::vector` in heap order using `std::push_heap` and `std::pop_heap`.
+
+- `priority_queue<int>` is a **max heap**: `top()` returns the largest element. The default comparator is `less<int>`, and the largest element ends up on top.
+- `priority_queue<int, vector<int>, greater<int>>` is a **min heap**: `top()` returns the smallest element.
+
+```cpp file="priority_queue_demo.cpp"
+#include <functional>
+#include <iostream>
+#include <queue>
+#include <vector>
+using namespace std;
+
+int main() {
+    priority_queue<int> maxPq;                             // max heap
+    priority_queue<int, vector<int>, greater<int>> minPq;  // min heap
+
+    for (int x : {30, 20, 50, 10, 40}) {
+        maxPq.push(x);
+        minPq.push(x);
+    }
+
+    cout << "size: " << maxPq.size() << "\n";
+    cout << "max heap pops: ";
+    while (!maxPq.empty()) {
+        cout << maxPq.top() << " ";   // read the top...
+        maxPq.pop();                  // ...then remove it (pop returns void)
+    }
+    cout << "\nmin heap pops: ";
+    while (!minPq.empty()) {
+        cout << minPq.top() << " ";
+        minPq.pop();
+    }
+    cout << "\n";
+    return 0;
+}
+```
+
+Output:
+
+```text
+size: 5
+max heap pops: 50 40 30 20 10
+min heap pops: 10 20 30 40 50
+```
+
+| Method | What it does | Time |
+| --- | --- | --- |
+| `push(x)` | Insert `x` and heapify up | $O(\log n)$ |
+| `top()` | Read the root without removing it | $O(1)$ |
+| `pop()` | Remove the root and heapify down; returns `void` | $O(\log n)$ |
+| `empty()` | `true` if there are no elements | $O(1)$ |
+| `size()` | Number of elements | $O(1)$ |
+
+Two things trip beginners up: `pop()` does **not** return the element (read `top()` first), and calling `top()` or `pop()` on an empty queue is undefined behaviour, not an exception.
+
+For custom types, pass a comparator. For example, `priority_queue<pair<int, int>, vector<pair<int, int>>, greater<pair<int, int>>>` is a min heap ordered by the first value, then the second: exactly what Dijkstra's algorithm needs.
+
+### When to write your own heap and when to use the STL
+
+**Use `std::priority_queue`** (or `std::make_heap`, `push_heap` and `pop_heap` on a vector) for almost everything: contests, interviews that are not about heaps, and production code. It is tested, generic and fast.
+
+**Write your own heap** when:
+
+- the interview or exam question is "implement a heap";
+- you need operations `priority_queue` does not offer: iterating over the elements, **decrease-key** or deleting an arbitrary element (an *indexed heap* that remembers each item's position), or a d-ary heap;
+- you need to know exactly what happens for a course or for teaching.
+
+To see exactly what `push` and `pop` do inside, and to write the class yourself, read [Binary Heap in C++](/posts/binary-heap/#implementing-a-binary-heap-in-c).
+
+## Heap vs BST vs Sorted Array
+
+All three can serve "give me the smallest item", but they make very different trade-offs. The BST column assumes a **balanced** BST such as `std::set`; a plain BST can degrade to $O(n)$ per operation.
+
+| Operation | Min heap | Balanced BST (`std::set`) | Sorted array (ascending) |
+| --- | --- | --- | --- |
+| Minimum element | $O(1)$, the root | $O(\log n)$; $O(1)$ via `begin()` in `std::set` | $O(1)$, first element |
+| Maximum element | $O(n)$: it is one of the ~n/2 leaves | $O(\log n)$; $O(1)$ via `rbegin()` | $O(1)$, last element |
+| Search for an arbitrary value | $O(n)$ | $O(\log n)$ | $O(\log n)$ with binary search |
+| Insert | $O(\log n)$ | $O(\log n)$ | $O(n)$: shift elements to make room |
+| Delete the minimum | $O(\log n)$ | $O(\log n)$ | $O(n)$ at the front; $O(1)$ if stored descending and removed from the end |
+| Overall ordering | Partial: parent vs children only | Total: inorder is sorted | Total |
+| Build from n unsorted items | $O(n)$ | $O(n \log n)$ | $O(n \log n)$ |
+| Extra memory | None beyond the array | Node with 2–3 pointers per element | None |
+| Typical applications | Priority queues, Dijkstra, Prim, top-K, heap sort | Ordered sets and maps, range queries, predecessor/successor | Read-heavy lookup tables, binary search |
+
+**Rule of thumb:** if you only ever need the extreme element, use a heap. If you also need to search, delete arbitrary keys, or iterate in order, use a balanced BST. If the data rarely changes, a sorted array is the simplest and fastest to search.
+
+## Heap Time Complexity
+
+| Operation | Time | Why |
+| --- | --- | --- |
+| Get min / max (peek) | $O(1)$ | The answer is always at the root |
+| Insert | $O(\log n)$ | One swap per level, and the tree has about $\log_2 n$ levels |
+| Extract min / max | $O(\log n)$ | Same: the repair walks one root-to-leaf path |
+| Build a heap from n items | $O(n)$ | Bottom-up construction; most nodes barely move |
+| Search for an arbitrary value | $O(n)$ | The heap order gives no direction to search in |
+| Space | $O(n)$ | One array slot per element |
+
+These are binary heap costs. The proofs, including why building a heap is linear rather than $O(n \log n)$, are in [Binary Heap in C++](/posts/binary-heap/#binary-heap-time-and-space-complexity).
+
+## Applications of Heaps
+
+### Priority queue
+
+A **priority queue** is an abstract data type: insert items with priorities, and remove the highest-priority item first. A heap is the standard way to **implement** one. The difference matters: "priority queue" describes *what* operations you get; "binary heap" describes *how* they are done. `std::priority_queue` is a priority queue implemented with a binary heap.
+
+### Heap sort
+
+Build a max heap, then repeatedly move the maximum to the end of the array. It sorts in place in $O(n \log n)$. The [heap sort section of the binary heap guide](/posts/binary-heap/#heap-sort) covers it step by step, with an interactive visualizer.
+
+### Dijkstra's shortest path algorithm
+
+Breadth-first search finds shortest paths when every edge costs the same (see [BFS shortest paths in DFS vs BFS](/posts/dfs-vs-bfs/)). When edges have different non-negative **weights**, Dijkstra's algorithm replaces BFS's queue with a **min heap** keyed by distance: always expand the closest vertex that is not finished yet.
+
+```cpp file="dijkstra.cpp"
+#include <climits>
+#include <functional>
+#include <iostream>
+#include <queue>
+#include <vector>
+using namespace std;
+
+int main() {
+    int n = 5;
+    vector<vector<pair<int, int>>> adj(n);   // adj[u] = {v, weight}
+    auto addEdge = [&](int u, int v, int w) {
+        adj[u].push_back({v, w});
+        adj[v].push_back({u, w});
+    };
+    addEdge(0, 1, 4);
+    addEdge(0, 2, 1);
+    addEdge(2, 1, 2);
+    addEdge(1, 3, 1);
+    addEdge(2, 3, 5);
+    addEdge(3, 4, 3);
+
+    vector<int> dist(n, INT_MAX);
+    // Min heap of {distance, vertex}: the closest unfinished vertex is on top.
+    priority_queue<pair<int, int>, vector<pair<int, int>>, greater<pair<int, int>>> pq;
+    dist[0] = 0;
+    pq.push({0, 0});
+    while (!pq.empty()) {
+        auto [d, u] = pq.top();
+        pq.pop();
+        if (d > dist[u]) {
+            continue;                         // stale entry: u was already improved
+        }
+        for (auto [v, w] : adj[u]) {
+            if (dist[u] + w < dist[v]) {
+                dist[v] = dist[u] + w;
+                pq.push({dist[v], v});
+            }
+        }
+    }
+    for (int v = 0; v < n; v++) {
+        cout << "dist[" << v << "] = " << dist[v] << "\n";
+    }
+    return 0;
+}
+```
+
+Output:
+
+```text
+dist[0] = 0
+dist[1] = 3
+dist[2] = 1
+dist[3] = 4
+dist[4] = 7
+```
+
+The edge 0 → 1 costs 4, but going 0 → 2 → 1 costs 1 + 2 = 3, and the heap finds it because it expands vertex 2 (distance 1) before vertex 1. With a binary heap, Dijkstra runs in $O((V + E) \log V)$. The "stale entry" check replaces decrease-key, which `priority_queue` lacks: when a shorter distance is found, push a new pair and ignore the old one when it surfaces.
+
+### Prim's minimum spanning tree algorithm
+
+Prim's algorithm grows a minimum spanning tree from one vertex. At each step it adds the cheapest edge that connects the tree to a new vertex. A min heap of `{edge weight, vertex}` pairs gives that cheapest edge in $O(\log E)$, for $O(E \log V)$ overall. The code looks almost identical to Dijkstra; the key is the edge weight instead of the total distance. If graphs are new to you, start with [What Are DFS and BFS?](/posts/what-is-dfs-and-bfs/).
+
+### Finding the K largest or K smallest elements
+
+To find the **K largest** of $n$ values, keep a **min heap of size K**. Its root is the smallest of the K best so far, the one to drop when something better arrives.
+
+```cpp file="k_largest.cpp"
+#include <functional>
+#include <iostream>
+#include <queue>
+#include <vector>
+using namespace std;
+
+// k largest values using a min heap of size k: O(n log k) time, O(k) space.
+vector<int> kLargest(const vector<int>& nums, int k) {
+    priority_queue<int, vector<int>, greater<int>> heap;
+    for (int x : nums) {
+        heap.push(x);
+        if (static_cast<int>(heap.size()) > k) {
+            heap.pop();                 // drop the smallest of the k + 1
+        }
+    }
+    vector<int> result;
+    while (!heap.empty()) {
+        result.push_back(heap.top());
+        heap.pop();
+    }
+    return result;                      // ascending: the kth largest comes first
+}
+
+int main() {
+    vector<int> nums = {7, 2, 9, 4, 11, 5, 3};
+    for (int x : kLargest(nums, 3)) {
+        cout << x << " ";
+    }
+    cout << "\n";
+    return 0;
+}
+```
+
+Output:
+
+```text
+7 9 11
+```
+
+This runs in $O(n \log K)$ time and $O(K)$ memory, which is ideal for huge streams where $K \ll n$. The heap root is the **K-th largest** element. Mirror it for the K smallest: a max heap of size K. (Sorting would cost $O(n \log n)$ and need all the data in memory.)
+
+### Merging K sorted arrays or lists
+
+Put the first element of each of the K lists into a min heap, along with which list it came from. Repeatedly extract the minimum, append it to the output, and push the next element from the same list. The heap never holds more than K items, so merging $N$ total elements takes $O(N \log K)$. This is how external sorting merges sorted chunks of files that do not fit in memory.
+
+### Scheduling problems
+
+Scheduling problems usually need "the next job by some key" while jobs keep arriving:
+
+- **CPU scheduling:** a min heap keyed by (processing time, index) gives shortest-job-first.
+- **Meeting rooms / room allocation:** sort meetings by start time, and keep a min heap of end times of rooms in use. If the earliest-ending room is free before the next meeting starts, reuse it; otherwise open a new room. The heap size at its peak is the number of rooms needed.
+- **Running median:** a max heap for the lower half and a min heap for the upper half; keep their sizes within one. The median is at one or both roots.
+
+## Common Mistakes and Misconceptions
+
+1. **Assuming a heap is a BST.** A heap only orders parents against children. Inorder traversal of a heap is not sorted, and you cannot search it in $O(\log n)$.
+2. **Assuming siblings are sorted.** `[10, 20, 15]` is a valid min heap even though 20 > 15. Nothing compares left with right.
+3. **Assuming search is O(log n).** Finding an arbitrary value requires checking every node: $O(n)$. Only the root is fast.
+4. **Expecting `priority_queue<int>` to be a min heap.** The default is a max heap; use `greater<int>` for a min heap. And `pop()` returns nothing.
+5. **Thinking "heap" always means a binary heap.** It usually does, but binomial, Fibonacci and pairing heaps are heaps too, with different trade-offs.
+
+Implementation mistakes (wrong index formulas, heapify up vs down, build heap cost) are covered in the [binary heap guide](/posts/binary-heap/#common-binary-heap-mistakes).
+
+## Heap Practice Problems
+
+All links were checked when this article was published. Solve each with `std::priority_queue` first, then try your own heap class on the beginner set.
+
+### Beginner: basic heap operations
+
+| Problem | What it practises |
+| --- | --- |
+| [Last Stone Weight (LeetCode 1046)](https://leetcode.com/problems/last-stone-weight/) | Max heap: extract two, push back the difference |
+| [Take Gifts From the Richest Pile (LeetCode 2558)](https://leetcode.com/problems/take-gifts-from-the-richest-pile/) | Repeated extract max and re-insert |
+| [Kth Largest Element in a Stream (LeetCode 703)](https://leetcode.com/problems/kth-largest-element-in-a-stream/) | Min heap of size K |
+| [Heap Operations (Codeforces 681C)](https://codeforces.com/problemset/problem/681/C) | Simulating insert, getMin and removeMin on a log |
+| [Sort an Array (LeetCode 912)](https://leetcode.com/problems/sort-an-array/) | Implement heap sort yourself |
+
+### Intermediate: K largest, K smallest and top K
+
+| Problem | What it practises |
+| --- | --- |
+| [Kth Largest Element in an Array (LeetCode 215)](https://leetcode.com/problems/kth-largest-element-in-an-array/) | Size-K heap vs full sort |
+| [Top K Frequent Elements (LeetCode 347)](https://leetcode.com/problems/top-k-frequent-elements/) | Heap of (count, value) pairs |
+| [K Closest Points to Origin (LeetCode 973)](https://leetcode.com/problems/k-closest-points-to-origin/) | Max heap of size K with a custom key |
+| [Potions (Easy Version) (Codeforces 1526C1)](https://codeforces.com/problemset/problem/1526/C1) and [Hard Version (1526C2)](https://codeforces.com/problemset/problem/1526/C2) | Greedy with a min heap of choices you can undo |
+| [Room Allocation (CSES 1164)](https://cses.fi/problemset/task/1164) | Min heap of end times |
+
+### Advanced: merging, running median, scheduling and Dijkstra
+
+| Problem | What it practises |
+| --- | --- |
+| [Merge k Sorted Lists (LeetCode 23)](https://leetcode.com/problems/merge-k-sorted-lists/) | Min heap of list heads |
+| [Find Median from Data Stream (LeetCode 295)](https://leetcode.com/problems/find-median-from-data-stream/) | Two heaps |
+| [Sliding Window Median (CSES 1076)](https://cses.fi/problemset/task/1076) | Two heaps with deletions |
+| [Task Scheduler (LeetCode 621)](https://leetcode.com/problems/task-scheduler/) | Greedy scheduling with a max heap |
+| [Single-Threaded CPU (LeetCode 1834)](https://leetcode.com/problems/single-threaded-cpu/) | Event simulation with a min heap |
+| [IPO (LeetCode 502)](https://leetcode.com/problems/ipo/) | Two heaps for unlocked and locked projects |
+| [Shortest Routes I (CSES 1671)](https://cses.fi/problemset/task/1671) | Dijkstra with `priority_queue` |
+| [Dijkstra? (Codeforces 20C)](https://codeforces.com/problemset/problem/20/C) | Dijkstra plus path reconstruction |
+| [Network Delay Time (LeetCode 743)](https://leetcode.com/problems/network-delay-time/) | Dijkstra on a directed graph |
+| [Road Reparation (CSES 1675)](https://cses.fi/problemset/task/1675) | Minimum spanning tree (Prim's with a heap) |
+| [Flight Discount (CSES 1195)](https://cses.fi/problemset/task/1195) | Dijkstra on an expanded state graph |
+
+## Frequently Asked Questions
+
+### What is the difference between a heap and a binary heap?
+
+A heap is any tree that satisfies the heap property (parent ≤ children in a min heap). A binary heap is the specific heap that is also a **complete binary tree** stored in an array. Binomial, Fibonacci and pairing heaps are heaps but not binary heaps.
+
+### Is a heap the same as a priority queue?
+
+No. A priority queue is the interface (insert, look at the top, remove the top). A heap is one data structure that implements it efficiently. You could implement a priority queue with a sorted array or a balanced BST too, just with different costs. `std::priority_queue` uses a binary heap.
+
+### Can a heap contain duplicate values?
+
+Yes. The rule uses ≤ (or ≥), so equal parent and child values are fine. With strict comparisons in heapify, equal values are never swapped. `[5, 5, 5]` is a valid min heap and a valid max heap.
+
+### Is `std::priority_queue` a min heap or a max heap?
+
+By default, a max heap: `priority_queue<int>` returns the largest element from `top()`. For a min heap, write `priority_queue<int, vector<int>, greater<int>>`.
+
+### How do I find the k-th largest element with a heap?
+
+Keep a min heap of at most K elements while scanning the input; whenever it grows to K + 1, pop the root. At the end, the root is the K-th largest. Time $O(n \log K)$, space $O(K)$.
+
+## Conclusion and Next Steps
+
+You now know that:
+
+- a **heap** keeps the minimum (min heap) or maximum (max heap) at the root, so **peek is $O(1)$**, and insert and extract are $O(\log n)$;
+- the order is **partial**: parent against children only, so siblings are unsorted and searching is $O(n)$;
+- a heap is **not** a BST; use a heap when you only need the extreme element, a balanced BST when you also need search or order;
+- `std::priority_queue` is a max heap by default and a min heap with `greater<>`;
+- heaps power priority queues, Dijkstra, Prim, top-K queries, K-way merging and scheduling.
+
+Where to go next:
+
+1. **Next:** [Binary Heap in C++](/posts/binary-heap/): the array representation, heapify up and down, $O(n)$ build heap, a full C++ implementation and heap sort, each with an interactive visualizer.
+2. Contrast heaps with search trees in [Binary Search Tree (BST) in C++](/posts/binary-search-tree-bst/).
+3. Learn the graph traversals that Dijkstra and Prim build on in [What Are DFS and BFS?](/posts/what-is-dfs-and-bfs/) and [DFS vs BFS](/posts/dfs-vs-bfs/).
+4. Then practise **priority queue** problems and **graph algorithms** with the problem set above.
+
+The whole series is on the [Trees & Graphs topic hub](/topics/trees-graphs/).

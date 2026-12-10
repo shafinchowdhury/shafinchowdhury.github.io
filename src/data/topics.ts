@@ -708,11 +708,11 @@ export const TOPIC_HUBS: Record<string, TopicHub> = {
   "trees-graphs": {
     slug: "trees-graphs",
     name: "Trees & Graphs",
-    title: "Trees, BSTs & Graph Traversal in C++",
+    title: "Trees, BSTs, Heaps & Graph Traversal in C++",
     description:
-      "Binary trees, binary search trees, DFS and BFS in C++: concepts, interactive traversals, interview questions and university exam preparation.",
+      "Binary trees, binary search trees, binary heaps, DFS and BFS in C++: concepts, interactive visualizers, interview questions and university exam preparation.",
     intro:
-      "Trees and graphs are where data structures stop being linear. This series starts with tree vocabulary and the four traversals, adds the binary search tree's ordering rule, drills the interview and university exam questions built on both, and ends with depth-first and breadth-first search on general graphs. Every article uses the same example structures, tested C++ code and step-by-step diagrams.",
+      "Trees and graphs are where data structures stop being linear. This series starts with tree vocabulary and the four traversals, adds the binary search tree's ordering rule, drills the interview and university exam questions built on both, moves to depth-first and breadth-first search on general graphs, and ends with heaps: the heap data structure and its usual implementation, the binary heap, the complete-tree structure behind priority queues, heap sort and Dijkstra's algorithm. Every article uses the same example structures, tested C++ code and step-by-step diagrams.",
     learningPath: [
       {
         step: 1,
@@ -778,6 +778,22 @@ export const TOPIC_HUBS: Record<string, TopicHub> = {
         postSlug: "dfs-vs-bfs",
         level: "Intermediate",
       },
+      {
+        step: 9,
+        title: "Heap Data Structure",
+        description:
+          "Min heap vs max heap, heap vs BST, types of heaps, priority_queue in C++, and applications like Dijkstra and top-K.",
+        postSlug: "heap-data-structure",
+        level: "Beginner",
+      },
+      {
+        step: 10,
+        title: "Binary Heap in C++",
+        description:
+          "Array representation, heapify up and down, O(n) build heap, a full implementation and heap sort, with interactive visualizers.",
+        postSlug: "binary-heap",
+        level: "Beginner to Intermediate",
+      },
     ],
     groups: [
       {
@@ -803,6 +819,12 @@ export const TOPIC_HUBS: Record<string, TopicHub> = {
         name: "4. Graph Traversal: DFS & BFS",
         description: "From first principles to a complete comparison.",
         postSlugs: ["what-is-dfs-and-bfs", "dfs-vs-bfs"],
+      },
+      {
+        name: "5. Heaps & Priority Queues",
+        description:
+          "Binary heaps, heapify, heap sort and priority_queue in C++.",
+        postSlugs: ["heap-data-structure", "binary-heap"],
       },
     ],
     relatedTopicSlugs: ["dsa", "stack", "queue", "cpp"],

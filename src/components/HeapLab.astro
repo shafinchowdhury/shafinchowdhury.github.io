@@ -1,0 +1,703 @@
+---
+// Interactive binary heap for articles (.mdx). All states come from
+// src/utils/heap.ts; this component only renders and replays its steps.
+//   mode="playground": insert / extract / peek / reset, min or max heap
+//   mode="build":      bottom-up build heap from a user array
+//   mode="sort":       heap sort (max heap, ascending)
+import type { HeapKind } from "@/utils/heap";
+
+type Props = {
+  mode: "playground" | "build" | "sort";
+  initial: number[];
+  kind?: HeapKind;
+  caption: string;
+};
+const { mode, initial, kind = "min", caption } = Astro.props;
+const id = `hl-${mode}-${initial.join("_").replace(/-/g, "m")}`;
+---
+
+<figure
+  class="heap-lab not-prose"
+  data-heap-lab={JSON.stringify({ mode, initial, kind })}
+>
+  <div class="hl-row">
+    {
+      mode !== "sort" && (
+        <div class="hl-kind" role="group" aria-label="Heap type">
+          <button type="button" data-kind="min">
+            Min heap
+          </button>
+          <button type="button" data-kind="max">
+            Max heap
+          </button>
+        </div>
+      )
+    }
+    {
+      mode === "playground" ? (
+        <form class="hl-form" data-form="insert">
+          <label for={`${id}-v`}>Value</label>
+          <input
+            id={`${id}-v`}
+            type="number"
+            inputmode="numeric"
+            step="1"
+            min="-999"
+            max="999"
+            placeholder="e.g. 5"
+            required
+          />
+          <button type="submit">Insert</button>
+          <button type="button" data-op="extract">
+            Extract root
+          </button>
+          <button type="button" data-op="peek">
+            Peek
+          </button>
+          <button type="button" data-op="clear">
+            Reset heap
+          </button>
+        </form>
+      ) : (
+        <form class="hl-form" data-form="array">
+          <label for={`${id}-arr`}>Array</label>
+          <input
+            id={`${id}-arr`}
+            type="text"
+            inputmode="text"
+            value={initial.join(", ")}
+            aria-describedby={`${id}-help`}
+          />
+          <button type="submit">
+            {mode === "build" ? "Build heap" : "Heap sort"}
+          </button>
+          <small id={`${id}-help`}>
+            1 to 15 whole numbers from −999 to 999, separated by commas or
+            spaces.
+          </small>
+        </form>
+      )
+    }
+  </div>
+
+  <svg
+    class="hl-tree"
+    viewBox="0 0 480 270"
+    role="group"
+    aria-label="Binary heap drawn as a tree. Select a node to see its array index, parent and children."
+  >
+  </svg>
+
+  <div class="hl-array" role="group" aria-label="Underlying array"></div>
+
+  <div class="hl-controls">
+    <button type="button" data-act="reset">Reset</button>
+    <button type="button" data-act="prev">◀ Prev</button>
+    <button type="button" data-act="play">▶ Play</button>
+    <button type="button" data-act="next">Next ▶</button>
+    <span class="hl-count" aria-hidden="true"></span>
+  </div>
+  <p class="hl-note" aria-live="polite"></p>
+  <p class="hl-status"></p>
+  <p class="hl-select"></p>
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<style is:global>
+  .heap-lab {
+    margin: 1.75rem 0;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: color-mix(in srgb, var(--muted) 35%, transparent);
+    color: var(--foreground);
+    font-size: 0.9rem;
+  }
+  .heap-lab button,
+  .heap-lab input {
+    border: 1px solid var(--border);
+    border-radius: 0.4rem;
+    padding: 0.3rem 0.65rem;
+    background: var(--background);
+    color: var(--foreground);
+    font: inherit;
+  }
+  .heap-lab button {
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .heap-lab button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .heap-lab input {
+    width: 7rem;
+  }
+  .heap-lab input[type="text"] {
+    width: min(100%, 15rem);
+  }
+  .heap-lab button[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--background);
+  }
+  .heap-lab :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .heap-lab .hl-row,
+  .heap-lab .hl-form,
+  .heap-lab .hl-kind,
+  .heap-lab .hl-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+    justify-content: center;
+  }
+  .heap-lab .hl-row {
+    gap: 0.75rem;
+  }
+  .heap-lab label {
+    font-weight: 600;
+  }
+  .heap-lab small {
+    flex-basis: 100%;
+    text-align: center;
+    color: var(--muted-foreground);
+  }
+  .heap-lab .hl-tree {
+    display: block;
+    width: 100%;
+    max-width: 520px;
+    height: auto;
+    margin: 0.5rem auto 0;
+  }
+  .heap-lab .hl-tree line {
+    stroke: var(--muted-foreground);
+    stroke-width: 2;
+  }
+  .heap-lab .hl-tree line.link {
+    stroke: var(--accent);
+    stroke-width: 3.5;
+  }
+  .heap-lab .hl-tree line.out {
+    stroke-dasharray: 4 4;
+    opacity: 0.35;
+  }
+  .heap-lab .hl-tree g {
+    cursor: pointer;
+    outline: none;
+  }
+  .heap-lab .hl-tree circle {
+    fill: var(--background);
+    stroke: var(--foreground);
+    stroke-width: 2;
+    transition: fill 0.2s;
+  }
+  .heap-lab .hl-tree text {
+    fill: var(--foreground);
+    font-weight: 600;
+    font-size: 16px;
+    text-anchor: middle;
+    dominant-baseline: central;
+    pointer-events: none;
+  }
+  .heap-lab .hl-tree text.idx {
+    font-size: 11px;
+    font-weight: 400;
+    fill: var(--muted-foreground);
+  }
+  .heap-lab .hl-tree g.hi circle {
+    fill: var(--accent);
+    stroke: var(--accent);
+  }
+  .heap-lab .hl-tree g.hi text:not(.idx) {
+    fill: var(--background);
+  }
+  .heap-lab .hl-tree g.rel circle {
+    stroke: var(--accent);
+    stroke-width: 3;
+  }
+  .heap-lab .hl-tree g.sel circle,
+  .heap-lab .hl-tree g:focus-visible circle {
+    stroke: var(--accent);
+    stroke-width: 4;
+    stroke-dasharray: 5 3;
+  }
+  .heap-lab .hl-tree g.out circle {
+    fill: var(--muted);
+    stroke: var(--muted-foreground);
+    stroke-dasharray: 3 3;
+  }
+  .heap-lab .hl-tree g.out text:not(.idx) {
+    fill: var(--foreground);
+  }
+  .heap-lab .hl-array {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0;
+    margin: 0.25rem 0 0.75rem;
+  }
+  .heap-lab .hl-array button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 2.6rem;
+    margin: 0 -1px 0 0;
+    padding: 0.35rem 0.25rem 0.2rem;
+    border-radius: 0;
+    font-family: var(--font-google-sans-code), monospace;
+    font-weight: 700;
+  }
+  .heap-lab .hl-array button span {
+    font-size: 0.7rem;
+    font-weight: 400;
+    color: var(--muted-foreground);
+  }
+  .heap-lab .hl-array button.hi {
+    background: var(--accent);
+    color: var(--background);
+  }
+  .heap-lab .hl-array button.hi span {
+    color: inherit;
+  }
+  .heap-lab .hl-array button.rel {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  .heap-lab .hl-array button.sel {
+    box-shadow: inset 0 0 0 3px var(--accent);
+  }
+  .heap-lab .hl-array button.out {
+    background: var(--muted);
+    color: var(--foreground);
+    text-decoration: underline;
+  }
+  .heap-lab .hl-array em {
+    color: var(--muted-foreground);
+    padding: 0.5rem;
+  }
+  .heap-lab .hl-count {
+    color: var(--muted-foreground);
+    min-width: 4.5rem;
+    text-align: center;
+  }
+  .heap-lab .hl-note {
+    min-height: 2.6em;
+    margin: 0.6rem 0 0.3rem;
+    text-align: center;
+    font-weight: 500;
+  }
+  .heap-lab .hl-status,
+  .heap-lab .hl-select {
+    margin: 0.2rem 0;
+    text-align: center;
+    font-size: 0.85rem;
+  }
+  .heap-lab .hl-select {
+    color: var(--muted-foreground);
+  }
+  .heap-lab figcaption {
+    margin-top: 0.75rem;
+    color: var(--muted-foreground);
+    font-size: 0.8rem;
+    text-align: center;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .heap-lab * {
+      transition: none !important;
+    }
+  }
+</style>
+
+<script>
+  import {
+    buildSteps,
+    extractSteps,
+    finalArray,
+    insertSteps,
+    leftOf,
+    parentOf,
+    rightOf,
+    sortSteps,
+    violation,
+    type HeapKind,
+    type HeapStep,
+  } from "@/utils/heap";
+
+  const MAX = 15; // four full levels fit the 480-wide drawing
+  const NS = "http://www.w3.org/2000/svg";
+  const pos = (i: number): [number, number] => {
+    const d = Math.floor(Math.log2(i + 1));
+    const k = i - (2 ** d - 1);
+    return [((k + 0.5) * 480) / 2 ** d, 34 + d * 66];
+  };
+  const reduceMotion = () =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /** Comma/space separated whole numbers, or an error message. */
+  function parseList(s: string): number[] | string {
+    const parts = s.split(/[\s,]+/).filter(Boolean);
+    if (parts.length === 0) return "Enter at least one number.";
+    if (parts.length > MAX)
+      return `Use at most ${MAX} numbers so the tree fits.`;
+    const nums = parts.map(Number);
+    const bad = parts.find(
+      (p, i) => !/^-?\d+$/.test(p) || Math.abs(nums[i]) > 999
+    );
+    return bad === undefined
+      ? nums
+      : `"${bad}" is not a whole number from −999 to 999.`;
+  }
+
+  function init(root: HTMLElement) {
+    if (root.dataset.ready) return;
+    root.dataset.ready = "1";
+    const cfg = JSON.parse(root.dataset.heapLab as string) as {
+      mode: "playground" | "build" | "sort";
+      initial: number[];
+      kind: HeapKind;
+    };
+    const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+    const svg = $<SVGSVGElement>(".hl-tree");
+    const arr = $<HTMLElement>(".hl-array");
+    const playBtn = $<HTMLButtonElement>('[data-act="play"]');
+
+    let kind: HeapKind = cfg.mode === "sort" ? "max" : cfg.kind;
+    let base: number[] = []; // state before the current operation
+    let baseNote = "";
+    let steps: HeapStep[] = [];
+    let at = -1;
+    let sel: number | null = null;
+    let timer: number | undefined;
+
+    const cur = (): HeapStep =>
+      steps[at] ?? {
+        a: base,
+        size: base.length,
+        hi: [],
+        note: baseNote,
+      };
+    const committed = () => finalArray(steps, base);
+
+    function load(
+      newBase: number[],
+      newSteps: HeapStep[],
+      note: string,
+      autoplay: boolean
+    ) {
+      stop();
+      base = newBase;
+      steps = newSteps;
+      baseNote = note;
+      sel = null;
+      at = -1;
+      if (autoplay && steps.length) play();
+      else render();
+    }
+
+    function render(animateSwap = false) {
+      const s = cur();
+      const { a, size } = s;
+      const hi = new Set(s.hi);
+      const rel = new Set<number>();
+      if (sel !== null && sel < a.length) {
+        if (sel > 0) rel.add(parentOf(sel));
+        [leftOf(sel), rightOf(sel)].forEach(c => c < a.length && rel.add(c));
+      } else sel = null;
+
+      svg.replaceChildren();
+      for (let i = 1; i < a.length; i++) {
+        const [x1, y1] = pos(parentOf(i));
+        const [x2, y2] = pos(i);
+        const l = document.createElementNS(NS, "line");
+        Object.entries({ x1, y1, x2, y2 }).forEach(([k, v]) =>
+          l.setAttribute(k, String(v))
+        );
+        const swapped =
+          s.swap && s.swap.includes(i) && s.swap.includes(parentOf(i));
+        const selLink = sel !== null && (i === sel || parentOf(i) === sel);
+        if (swapped || selLink) l.classList.add("link");
+        if (i >= size) l.classList.add("out");
+        svg.append(l);
+      }
+      const groups: SVGGElement[] = [];
+      a.forEach((v, i) => {
+        const [x, y] = pos(i);
+        const g = document.createElementNS(NS, "g");
+        g.dataset.i = String(i);
+        g.setAttribute("tabindex", "0");
+        g.setAttribute("role", "button");
+        g.setAttribute(
+          "aria-label",
+          `Index ${i}, value ${v}${i >= size ? ", sorted" : ""}`
+        );
+        g.classList.toggle("hi", hi.has(i));
+        g.classList.toggle("rel", rel.has(i));
+        g.classList.toggle("sel", sel === i);
+        g.classList.toggle("out", i >= size);
+        const c = document.createElementNS(NS, "circle");
+        c.setAttribute("cx", String(x));
+        c.setAttribute("cy", String(y));
+        c.setAttribute("r", "19");
+        const t = document.createElementNS(NS, "text");
+        t.setAttribute("x", String(x));
+        t.setAttribute("y", String(y));
+        t.textContent = String(v);
+        if (String(v).length > 2) t.style.fontSize = "13px"; // fit −999 in the circle
+        const ix = document.createElementNS(NS, "text");
+        ix.setAttribute("x", String(x));
+        ix.setAttribute("y", String(y + 30));
+        ix.classList.add("idx");
+        ix.textContent = `[${i}]`;
+        g.append(c, t, ix);
+        svg.append(g);
+        groups[i] = g;
+      });
+
+      arr.replaceChildren();
+      if (a.length === 0) {
+        const e = document.createElement("em");
+        e.textContent = "Empty array: the heap has no elements.";
+        arr.append(e);
+      }
+      a.forEach((v, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.dataset.i = String(i);
+        b.setAttribute("aria-pressed", String(sel === i));
+        b.setAttribute(
+          "aria-label",
+          `Index ${i}, value ${v}${i >= size ? ", sorted" : ""}`
+        );
+        b.classList.toggle("hi", hi.has(i));
+        b.classList.toggle("rel", rel.has(i));
+        b.classList.toggle("sel", sel === i);
+        b.classList.toggle("out", i >= size);
+        b.append(String(v));
+        const sp = document.createElement("span");
+        sp.textContent = String(i);
+        b.append(sp);
+        arr.append(b);
+      });
+
+      // FLIP: each swapped node starts at the other's position and slides home.
+      if (animateSwap && s.swap && !reduceMotion()) {
+        const [p, q] = s.swap;
+        [
+          [p, q],
+          [q, p],
+        ].forEach(([from, to]) => {
+          const g = groups[to];
+          const [fx, fy] = pos(from);
+          const [tx, ty] = pos(to);
+          g.style.transition = "none";
+          g.style.transform = `translate(${fx - tx}px, ${fy - ty}px)`;
+          g.getBoundingClientRect();
+          g.style.transition = "transform 0.45s ease";
+          g.style.transform = "";
+        });
+      }
+
+      $(".hl-note").textContent = s.note;
+      const word = kind === "min" ? "smaller" : "larger";
+      const bad = violation(a, kind, size);
+      const status = $<HTMLElement>(".hl-status");
+      if (cfg.mode === "sort" && size === 0 && a.length)
+        status.textContent = `✓ Sorted ascending: ${a.join(", ")}.`;
+      else if (cfg.mode === "sort" && size < a.length)
+        status.textContent = `Heap part: indices 0–${size - 1} (${size} element${size === 1 ? "" : "s"}). Sorted part: ${a.slice(size).join(", ")}.`;
+      else status.textContent = "";
+      status.textContent +=
+        size === 0
+          ? ""
+          : bad === -1
+            ? ` ✓ ${kind === "min" ? "Min" : "Max"}-heap property holds: every parent is ${kind === "min" ? "≤" : "≥"} its children.`
+            : ` ✗ Not a ${kind} heap yet: ${a[bad]} at index ${bad} is ${word} than its parent ${a[parentOf(bad)]} at index ${parentOf(bad)}.`;
+
+      $(".hl-select").textContent =
+        sel === null
+          ? "Select a node or array cell to see its parent and children."
+          : [
+              `Index ${sel} holds ${a[sel]}.`,
+              sel === 0
+                ? "Root: no parent."
+                : `Parent (${sel}−1)/2 = ${parentOf(sel)} → ${a[parentOf(sel)]}.`,
+              leftOf(sel) < a.length
+                ? `Left 2·${sel}+1 = ${leftOf(sel)} → ${a[leftOf(sel)]}.`
+                : `Left 2·${sel}+1 = ${leftOf(sel)}: none.`,
+              rightOf(sel) < a.length
+                ? `Right 2·${sel}+2 = ${rightOf(sel)} → ${a[rightOf(sel)]}.`
+                : `Right 2·${sel}+2 = ${rightOf(sel)}: none.`,
+            ].join(" ");
+
+      $(".hl-count").textContent = `${at + 1} / ${steps.length}`;
+      $<HTMLButtonElement>('[data-act="prev"]').disabled = at < 0;
+      $<HTMLButtonElement>('[data-act="reset"]').disabled = at < 0;
+      $<HTMLButtonElement>('[data-act="next"]').disabled =
+        at >= steps.length - 1;
+      playBtn.disabled = steps.length === 0;
+      root
+        .querySelectorAll<HTMLButtonElement>("[data-kind]")
+        .forEach(b =>
+          b.setAttribute("aria-pressed", String(b.dataset.kind === kind))
+        );
+    }
+
+    function stop() {
+      clearInterval(timer);
+      timer = undefined;
+      playBtn.textContent = "▶ Play";
+    }
+    function go(to: number) {
+      const fwd = to === at + 1;
+      at = Math.max(-1, Math.min(steps.length - 1, to));
+      if (at === steps.length - 1) stop();
+      render(fwd);
+    }
+    function play() {
+      if (at === steps.length - 1) at = -1;
+      playBtn.textContent = "❚❚ Pause";
+      timer = window.setInterval(() => go(at + 1), 1100);
+      go(at + 1);
+    }
+
+    // ---- operations ----
+    const runArray = (input: number[]) =>
+      cfg.mode === "build"
+        ? load(
+            input,
+            buildSteps(input, kind),
+            `Unsorted input as a complete binary tree. Press Next or Play to build a ${kind} heap bottom-up.`,
+            false
+          )
+        : load(
+            input,
+            sortSteps(input),
+            "Unsorted input. Heap sort first builds a max heap, then repeatedly moves the root to the end. Press Next or Play.",
+            false
+          );
+
+    if (cfg.mode === "playground") {
+      const heap = finalArray(buildSteps(cfg.initial, kind), cfg.initial);
+      load(
+        heap,
+        [],
+        `A ${kind} heap with ${heap.length} elements. Insert a value or extract the root.`,
+        false
+      );
+    } else runArray(cfg.initial);
+
+    const say = (note: string, hi: number[] = []) => {
+      const a = committed();
+      load(a, [{ a, size: a.length, hi, note }], "", false);
+      at = 0;
+      render();
+    };
+
+    root
+      .querySelector('[data-form="insert"]')
+      ?.addEventListener("submit", e => {
+        e.preventDefault();
+        const input = $<HTMLInputElement>('[data-form="insert"] input');
+        const raw = input.value.trim();
+        const a = committed();
+        if (!/^-?\d+$/.test(raw) || Math.abs(Number(raw)) > 999)
+          return say("Enter a whole number from −999 to 999.");
+        if (a.length >= MAX)
+          return say(
+            `This demo holds at most ${MAX} values (four levels). Extract or reset first.`
+          );
+        load(
+          a,
+          insertSteps(a, Number(raw), kind),
+          `Before inserting ${raw}.`,
+          true
+        );
+        input.value = "";
+      });
+    root.querySelector('[data-form="array"]')?.addEventListener("submit", e => {
+      e.preventDefault();
+      const parsed = parseList(
+        $<HTMLInputElement>('[data-form="array"] input').value
+      );
+      if (typeof parsed === "string") {
+        stop();
+        $(".hl-note").textContent = parsed; // keep the current drawing
+        return;
+      }
+      runArray(parsed);
+    });
+
+    root.addEventListener("click", e => {
+      const el = e.target as Element;
+      const op = el.closest<HTMLElement>("[data-op]")?.dataset.op;
+      const act = el.closest<HTMLElement>("[data-act]")?.dataset.act;
+      const k = el.closest<HTMLElement>("[data-kind]")?.dataset.kind as
+        | HeapKind
+        | undefined;
+      const node = el.closest<HTMLElement | SVGElement>("[data-i]");
+      if (op === "extract") {
+        const a = committed();
+        if (a.length === 0)
+          return say(
+            "The heap is empty, so there is no root to extract (underflow). Insert a value first."
+          );
+        load(
+          a,
+          extractSteps(a, kind),
+          `Before extracting the ${kind} ${a[0]}.`,
+          true
+        );
+      }
+      if (op === "peek") {
+        const a = committed();
+        say(
+          a.length
+            ? `Peek: the ${kind} is ${a[0]}, always at index 0. Nothing moves, so this is O(1).`
+            : "The heap is empty, so there is nothing to peek at.",
+          a.length ? [0] : []
+        );
+      }
+      if (op === "clear")
+        load([], [], "The heap is empty. Insert a value to start.", false);
+      if (k && k !== kind) {
+        kind = k;
+        if (cfg.mode === "build") runArray(base);
+        else {
+          const a = committed();
+          load(
+            a,
+            buildSteps(a, kind),
+            `Switched to a ${kind} heap. The same values must be rearranged: press Next or Play to rebuild bottom-up.`,
+            a.length > 1
+          );
+        }
+      }
+      if (act === "reset") (stop(), go(-1));
+      if (act === "prev") (stop(), go(at - 1));
+      if (act === "next") (stop(), go(at + 1));
+      if (act === "play") timer ? stop() : play();
+      if (node && !act) {
+        const i = Number(node.dataset.i);
+        sel = sel === i ? null : i;
+        render();
+      }
+    });
+    svg.addEventListener("keydown", e => {
+      const g = (e.target as Element).closest<SVGGElement>("g[data-i]");
+      if (!g || (e.key !== "Enter" && e.key !== " ")) return;
+      e.preventDefault();
+      const i = Number(g.dataset.i);
+      sel = sel === i ? null : i;
+      render();
+      svg.querySelector<SVGGElement>(`g[data-i="${i}"]`)?.focus();
+    });
+  }
+
+  const boot = () =>
+    document.querySelectorAll<HTMLElement>("[data-heap-lab]").forEach(init);
+  boot();
+  document.addEventListener("astro:page-load", boot);
+</script>
