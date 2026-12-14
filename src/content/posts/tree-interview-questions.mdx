@@ -15,6 +15,7 @@ tags:
 description: "Tree interview questions from easy to hard: height, diameter, LCA, symmetric, balanced, build from traversals and serialize, with tested C++ solutions."
 related:
   - tree-binary-tree-traversals
+  - maximum-depth-of-binary-tree
   - bst-interview-questions
   - binary-search-tree-bst
   - dfs-vs-bfs
@@ -26,7 +27,7 @@ Tree questions test one skill above all: **writing a recursive function that tru
 
 This article collects the binary tree questions that come up most often in software engineering interviews, grouped into **foundational concepts**, **easy coding**, **medium**, and **hard**. Each coding question has the problem, intuition, an example, a tested C++ solution, complexity, and the follow-ups interviewers tend to ask next.
 
-> **Tree & Graph series, step 3 of 10.** Prerequisites: [Trees, Binary Trees & Traversals](/posts/tree-binary-tree-traversals/) and [Binary Search Tree](/posts/binary-search-tree-bst/). Next: [BST Interview Questions](/posts/bst-interview-questions/).
+> **Tree & Graph series, step 3 of 11.** Prerequisites: [Trees, Binary Trees & Traversals](/posts/tree-binary-tree-traversals/) and [Binary Search Tree](/posts/binary-search-tree-bst/). Next: [BST Interview Questions](/posts/bst-interview-questions/).
 
 ---
 
@@ -209,7 +210,7 @@ int maxDepth(TreeNode* root) {
 
 **Complexity.** $O(n)$ time, $O(h)$ space.
 
-**Follow-ups.** Height in edges = `maxDepth - 1` (−1 for an empty tree). **Minimum** depth: careful, a node with one child is not a leaf, so you cannot just take `min(L, R)`. Iterative version: BFS and count levels.
+**Follow-ups.** Height in edges = `maxDepth - 1` (−1 for an empty tree). **Minimum** depth: careful, a node with one child is not a leaf, so you cannot just take `min(L, R)`. Iterative version: BFS and count levels. The full walkthrough, with the recursion traced call by call and all three approaches, is in [Maximum Depth or Height of a Binary Tree](/posts/maximum-depth-of-binary-tree/).
 
 <Diagram
   src="tree-interview-questions/height-and-diameter"

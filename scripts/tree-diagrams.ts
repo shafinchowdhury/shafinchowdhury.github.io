@@ -21,6 +21,7 @@ import {
   type Tree,
   type TreeOrder,
 } from "../src/utils/traversal.ts";
+import { bfsSteps, deepestPath, depths, dfsSteps, heights, recursionSteps, treeHeight } from "../src/utils/treeDepth.ts";
 import { buildSteps, extractSteps, finalArray, insertSteps, leftOf, parentOf, rightOf, sortSteps, violation, type HeapStep } from "../src/utils/heap.ts";
 
 const C = {
@@ -711,6 +712,118 @@ const onPath = (s: Set<string>) => (a: number, b: number) => (s.has([a, b].sort(
     return heapPanel(s.a, `${n + 1}. ${cap}`, { size: s.size, gapX: 46 });
   });
   save(slug, "heap-sort", compose(sf, { cols: 3, title: "Heap sort [4, 10, 3, 5, 1]: green cells are the sorted part" }));
+}
+
+// ---------- Maximum depth / height of a binary tree ----------
+{
+  const slug = "maximum-depth-of-binary-tree";
+  const intro = fromLevelOrder([1, 2, 3, 4, null, null, null, 5]);
+  const dry = fromLevelOrder([1, 2, 3, 4]);
+  assert.equal(treeHeight(intro), 3);
+
+  // 1. Depth and height of every node.
+  {
+    const d = depths(intro);
+    const h = heights(intro);
+    const path = deepestPath(intro, intro.root!);
+    const halo = (x: number, y: number, s: string) =>
+      `<text x="${x}" y="${y}" font-size="11.5" font-weight="600" fill="${C.accentDark}" text-anchor="middle" stroke="#fff" stroke-width="5" paint-order="stroke">${esc(s)}</text>`;
+    const p = treePanel(intro, undefined, { gapX: 76, gapY: 84, extraH: 22, edge: onPath(pathKey(path)), style: i => (path.includes(i) ? "visited" : undefined) }, P =>
+      reachable(intro).map(i => halo(P.get(i)![0], P.get(i)![1] + 36, `depth ${d.get(i)} · height ${h.get(i)}`)).join("")
+    );
+    p.body += text(p.w / 2, p.h + 4, "Longest root-to-leaf path 1 → 2 → 4 → 5: height 3 edges = maximum depth 4 nodes", { size: 12.5, weight: 600 });
+    p.h += 16;
+    save(slug, "depth-and-height", compose([p], { title: "Depth is measured from the root down; height from a node down" }));
+  }
+
+  // 2. Balanced vs skewed.
+  const shapes: [string, (number | null)[]][] = [
+    ["Balanced", [1, 2, 3, 4, 5, 6, 7]],
+    ["Left-skewed", [1, 2, null, 3, null, 4]],
+    ["Right-skewed", [1, null, 2, null, 3, null, 4]],
+  ];
+  save(slug, "balanced-vs-skewed", compose(shapes.map(([name, arr]) => {
+    const t = fromLevelOrder(arr);
+    return treePanel(t, `${name}: height ${treeHeight(t)}, max depth ${treeHeight(t) + 1}`, { gapX: 44, gapY: 58 });
+  }), { title: "Same idea, different shapes: 7 nodes give depth 3, 4 nodes in a chain give depth 4" }));
+
+  // 3. Recursive call tree with return values, nullptr calls included.
+  {
+    const ct = structuredClone(dry);
+    const nulls = new Set<number>();
+    for (const i of reachable(dry))
+      for (const side of ["left", "right"] as const)
+        if (dry.nodes[i][side] === null) {
+          const k = ct.nodes.push({ label: "∅", left: null, right: null }) - 1;
+          ct.nodes[i][side] = k;
+          nulls.add(k);
+        }
+    const ret = recursionSteps(dry).at(-1)!.returned;
+    const p = treePanel(ct, undefined, { gapX: 44, gapY: 70, badge: i => String(nulls.has(i) ? 0 : ret[i]), style: i => (nulls.has(i) ? "faded" : undefined) });
+    p.body += text(p.w / 2, p.h + 4, "∅ = maxDepth(nullptr) returns 0 · badge = value returned by that call", { size: 12, fill: C.muted });
+    p.h += 16;
+    save(slug, "recursive-call-tree", compose([p], { title: "Every call on tree 1(2(4), 3), with the value it returns" }));
+  }
+
+  // 4. Call stack snapshots while the recursion runs and unwinds.
+  {
+    const steps = recursionSteps(dry);
+    const L = (i: number) => dry.nodes[i].label;
+    const deepest = steps.findIndex(st => st.stack.length === Math.max(...steps.map(x => x.stack.length)));
+    const picks = [deepest, ...steps.map((st, k) => (st.ret !== undefined && st.line === 6 ? k : -1)).filter(k => k >= 0)];
+    const frame = (f: (typeof steps)[0]["stack"][0]) => (f.node === null ? `maxDepth(∅) ← ${f.side} of ${L(f.parent!)}` : `maxDepth(${L(f.node)})  L=${f.left ?? "?"}  R=${f.right ?? "?"}`);
+    const panels: Panel[] = picks.map((k, n) => {
+      const st = n === 0 ? steps[k] : steps[Math.min(k + 1, steps.length - 1)]; // after the caller stores the value
+      const why = steps[k];
+      const fr = st.stack;
+      const H = 4 * 30 + 20;
+      let body = "";
+      fr.forEach((f, j) => {
+        const y = H - 30 * (j + 1);
+        const top = j === fr.length - 1;
+        body += `<rect x="6" y="${y}" width="196" height="26" rx="4" fill="${top ? C.soft : "#fff"}" stroke="${top ? C.accent : C.ink}" stroke-width="1.5"/>` + text(104, y + 17, frame(f), { size: 11.5, weight: top ? 700 : 500 });
+      });
+      if (!fr.length) body += text(104, H - 14, "(stack empty)", { size: 12, fill: C.muted });
+      const label = n === 0 ? "deepest point: 4 calls active" : `maxDepth(${why.note.match(/maxDepth\((\d)\) is done/)![1]}) returns ${why.ret}`;
+      return { w: 208, h: H + 6, body, caption: `${n + 1}. ${label}` };
+    });
+    save(slug, "recursion-stack", compose(panels, { cols: 5, title: "The call stack grows on the way down and returns values on the way up" }));
+  }
+
+  // 5. Iterative DFS: stack of (node, depth) after every pop.
+  {
+    const steps = dfsSteps(dry);
+    const L = (i: number) => dry.nodes[i].label;
+    const rows = steps.slice(1, -1).map((st, k) => {
+      const popped = st.note.match(/Pop \((\d+), (\d+)\)/)!;
+      const y = 44 + k * 28;
+      return text(8, y, `${k + 1}.`, { size: 12, fill: C.muted, anchor: "start" }) +
+        text(34, y, `(${popped[1]}, ${popped[2]})`, { size: 13, weight: 700, fill: C.accentDark, anchor: "start" }) +
+        text(112, y, `[ ${st.stack.map(([i, d]) => `(${L(i)}, ${d})`).join(" ")} ]`, { size: 13, anchor: "start" }) +
+        text(300, y, String(st.best), { size: 13, weight: 700, anchor: "start" });
+    });
+    const table: Panel = { w: 340, h: 50 + rows.length * 28, body: [[8, "#"], [34, "pop"], [112, "stack after (top at right)"], [300, "max"]].map(([x, h]) => text(x as number, 18, h as string, { size: 12, fill: C.muted, weight: 600, anchor: "start" })).join("") + rows.join(""), caption: "Answer: 3" };
+    const tree = treePanel(dry, "Tree 1(2(4), 3)", { gapX: 50, gapY: 64, badge: i => String(depths(dry).get(i)! + 1) });
+    save(slug, "dfs-stack", compose([tree, table], { title: "Iterative DFS: each stack entry carries its own depth (badges = depth in nodes)" }));
+  }
+
+  // 6. BFS: one level at a time.
+  {
+    const steps = bfsSteps(intro);
+    const L = (i: number) => intro.nodes[i].label;
+    const levels = steps.filter(st => st.note.startsWith("levelSize")).map(st => st.level);
+    assert.equal(levels.length, 4);
+    let P!: Map<number, [number, number]>;
+    const p = treePanel(intro, undefined, { gapX: 60, gapY: 60, pad: 40 }, m => ((P = m), ""));
+    const W = p.w + 250;
+    const bands = levels.map((lv, k) => {
+      const y = P.get(lv[0])![1];
+      return `<rect x="8" y="${y - 25}" width="${W - 16}" height="50" rx="10" fill="${k % 2 ? "#f0fdf4" : "#f9fafb"}"/>` +
+        text(W - 14, y - 3, `queue: [ ${lv.map(L).join(", ")} ]`, { size: 12, weight: 600, anchor: "end" }) +
+        text(W - 14, y + 14, `after this level: depth = ${k + 1}`, { size: 12, fill: C.accentDark, weight: 600, anchor: "end" });
+    }).join("");
+    save(slug, "bfs-levels", compose([{ w: W, h: p.h, body: bands + `<g transform="translate(10,0)">${p.body}</g>` }], { title: "BFS: one full level per loop iteration, depth + 1 after each level" }));
+  }
 }
 
 process.stdout.write(`wrote ${written.length} diagrams\n${written.join("\n")}\n`);

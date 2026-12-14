@@ -1,5 +1,5 @@
 ---
-title: "C++ Variables and Data Types: A Complete Beginner's Guide"
+title: "C++ Variables and Data Types:"
 author: "Shafin Chowdhury"
 pubDatetime: 2026-08-01T10:00:00+06:00
 featured: false

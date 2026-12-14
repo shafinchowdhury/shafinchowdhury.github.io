@@ -1,0 +1,809 @@
+---
+// Interactive maximum depth / height lab for articles (.mdx). All states come
+// from src/utils/treeDepth.ts; this component only renders and replays them.
+//   mode="explore":   select a node to see its depth, height and paths
+//   mode="recursion": step through recursive maxDepth with its call stack
+//   mode="dfs":       iterative DFS with a stack of (node, depth)
+//   mode="bfs":       level-order BFS with a queue and a depth counter
+type Props = {
+  mode: "explore" | "recursion" | "dfs" | "bfs";
+  /** LeetCode-style level order, e.g. [1, 2, 3, 4, null, null, null, 5]. */
+  tree: (number | null)[];
+  caption: string;
+};
+const { mode, tree, caption } = Astro.props;
+const id = `dl-${mode}-${tree.map(v => v ?? "n").join("_")}`;
+const PRESETS: [string, string][] = [
+  ["Article example", "1, 2, 3, 4, null, null, null, 5"],
+  ["Small tree", "1, 2, 3, 4"],
+  ["Balanced", "1, 2, 3, 4, 5, 6, 7"],
+  ["Left-skewed", "1, 2, null, 3, null, 4"],
+  ["Right-skewed", "1, null, 2, null, 3, null, 4"],
+  ["Irregular", "1, 2, 3, null, 4, 5, null, null, 6"],
+  ["Single node", "1"],
+  ["Empty tree", ""],
+];
+const stepped = mode !== "explore";
+---
+
+<figure
+  class="depth-lab not-prose"
+  data-depth-lab={JSON.stringify({ mode, tree })}
+>
+  <form class="dl-row" data-form>
+    <label for={`${id}-preset`}>Tree</label>
+    <select id={`${id}-preset`} data-preset>
+      <option value="">Choose an example…</option>
+      {PRESETS.map(([name, v]) => <option value={v}>{name}</option>)}
+    </select>
+    <input
+      id={`${id}-in`}
+      type="text"
+      aria-label="Tree in level order"
+      aria-describedby={`${id}-help`}
+      value={tree.map(v => v ?? "null").join(", ")}
+    />
+    <button type="submit">Load</button>
+    <small id={`${id}-help`}>
+      Level order, <code>null</code> for a missing child (LeetCode format). Up to
+      15 nodes and 6 levels. {
+        mode === "recursion"
+          ? "Select a node to start the recursion from its subtree."
+          : mode === "explore"
+            ? "Select a node to see its depth and height."
+            : ""
+      }
+    </small>
+  </form>
+
+  <div class:list={["dl-body", { "dl-split": stepped }]}>
+    <svg class="dl-tree" role="group" aria-label="Binary tree"></svg>
+    {
+      stepped && (
+        <div class="dl-side">
+          {mode === "recursion" && (
+            <pre
+              class="dl-code"
+              aria-label="C++ code, current line highlighted"
+            />
+          )}
+          <div class="dl-panel">
+            <strong class="dl-panel-title">
+              {mode === "recursion"
+                ? "Call stack (top first)"
+                : mode === "dfs"
+                  ? "Stack of (node, depth), top first"
+                  : "Queue (front first)"}
+            </strong>
+            <ol class="dl-list" aria-live="off" />
+          </div>
+          <p class="dl-meter" />
+        </div>
+      )
+    }
+  </div>
+
+  {
+    stepped && (
+      <div class="dl-controls">
+        <button type="button" data-act="reset">
+          Reset
+        </button>
+        <button type="button" data-act="prev">
+          ◀ Prev
+        </button>
+        <button type="button" data-act="play">
+          ▶ Play
+        </button>
+        <button type="button" data-act="next">
+          Next ▶
+        </button>
+        <span class="dl-count" aria-hidden="true" />
+      </div>
+    )
+  }
+  <p class="dl-note" aria-live="polite"></p>
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<style is:global>
+  .depth-lab {
+    margin: 1.75rem 0;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: color-mix(in srgb, var(--muted) 35%, transparent);
+    color: var(--foreground);
+    font-size: 0.9rem;
+  }
+  .depth-lab button,
+  .depth-lab input,
+  .depth-lab select {
+    border: 1px solid var(--border);
+    border-radius: 0.4rem;
+    padding: 0.3rem 0.6rem;
+    background: var(--background);
+    color: var(--foreground);
+    font: inherit;
+  }
+  .depth-lab button {
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .depth-lab button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .depth-lab input {
+    width: min(100%, 17rem);
+  }
+  .depth-lab :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .depth-lab .dl-row,
+  .depth-lab .dl-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+    justify-content: center;
+  }
+  .depth-lab label {
+    font-weight: 600;
+  }
+  .depth-lab small {
+    flex-basis: 100%;
+    text-align: center;
+    color: var(--muted-foreground);
+  }
+  .depth-lab .dl-body {
+    margin: 0.75rem 0 0.5rem;
+  }
+  .depth-lab .dl-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: start;
+  }
+  @media (max-width: 640px) {
+    .depth-lab .dl-split {
+      grid-template-columns: 1fr;
+    }
+  }
+  .depth-lab .dl-tree {
+    display: block;
+    width: 100%;
+    max-width: 460px;
+    height: auto;
+    margin: 0 auto;
+  }
+  .depth-lab .dl-tree line {
+    stroke: var(--muted-foreground);
+    stroke-width: 2;
+  }
+  .depth-lab .dl-tree line.null-edge {
+    stroke-dasharray: 3 4;
+    opacity: 0.45;
+  }
+  .depth-lab .dl-tree line.on {
+    stroke: var(--accent);
+    stroke-width: 4;
+    opacity: 1;
+  }
+  .depth-lab .dl-tree line.down {
+    stroke: var(--accent);
+    stroke-width: 4;
+    stroke-dasharray: 7 4;
+  }
+  .depth-lab .dl-tree g[data-node] {
+    cursor: pointer;
+    outline: none;
+  }
+  .depth-lab .dl-tree circle {
+    fill: var(--background);
+    stroke: var(--foreground);
+    stroke-width: 2;
+    transition: fill 0.25s;
+  }
+  .depth-lab .dl-tree text {
+    fill: var(--foreground);
+    font-weight: 600;
+    font-size: 15px;
+    text-anchor: middle;
+    dominant-baseline: central;
+    pointer-events: none;
+  }
+  .depth-lab .dl-tree text.sub {
+    font-size: 10.5px;
+    font-weight: 500;
+    fill: var(--muted-foreground);
+  }
+  .depth-lab .dl-tree text.ret {
+    font-size: 12px;
+    font-weight: 700;
+    fill: var(--accent);
+  }
+  .depth-lab .dl-tree text.ret.pop {
+    animation: dl-pop 0.6s ease;
+  }
+  @keyframes dl-pop {
+    0% {
+      font-size: 22px;
+    }
+    100% {
+      font-size: 12px;
+    }
+  }
+  .depth-lab .dl-tree g.null circle {
+    stroke-dasharray: 3 3;
+    stroke: var(--muted-foreground);
+    stroke-width: 1.5;
+  }
+  .depth-lab .dl-tree g.null text {
+    font-size: 11px;
+    fill: var(--muted-foreground);
+  }
+  .depth-lab .dl-tree g.done circle,
+  .depth-lab .dl-tree g.path circle {
+    fill: var(--muted);
+    stroke: var(--accent);
+  }
+  .depth-lab .dl-tree g.wait circle {
+    stroke: var(--accent);
+    stroke-dasharray: 5 3;
+  }
+  .depth-lab .dl-tree g.level circle {
+    stroke: var(--accent);
+    stroke-width: 3;
+  }
+  .depth-lab .dl-tree g.cur circle,
+  .depth-lab .dl-tree g.sel circle {
+    fill: var(--accent);
+    stroke: var(--accent);
+  }
+  .depth-lab .dl-tree g.cur text:not(.sub):not(.ret),
+  .depth-lab .dl-tree g.sel text:not(.sub):not(.ret) {
+    fill: var(--background);
+  }
+  .depth-lab .dl-tree g[data-node]:focus-visible circle {
+    stroke: var(--accent);
+    stroke-width: 4;
+  }
+  .depth-lab .dl-side {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    min-width: 0;
+  }
+  .depth-lab .dl-code {
+    margin: 0;
+    padding: 0.5rem 0;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background: var(--background);
+    font-family: var(--font-google-sans-code), monospace;
+    font-size: 0.75rem;
+    line-height: 1.55;
+    overflow-x: auto;
+  }
+  .depth-lab .dl-code span {
+    display: block;
+    padding: 0 0.6rem;
+    white-space: pre;
+  }
+  .depth-lab .dl-code span.on {
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .depth-lab .dl-panel {
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background: var(--background);
+    padding: 0.5rem 0.6rem;
+  }
+  .depth-lab .dl-panel-title {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+    margin-bottom: 0.3rem;
+  }
+  .depth-lab .dl-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    min-height: 1.6rem;
+    font-family: var(--font-google-sans-code), monospace;
+    font-size: 0.78rem;
+  }
+  .depth-lab .dl-list li {
+    padding: 0.2rem 0.4rem;
+    border-bottom: 1px dashed var(--border);
+    overflow-wrap: anywhere;
+  }
+  .depth-lab .dl-list li:first-child {
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    font-weight: 600;
+  }
+  .depth-lab .dl-list li.empty {
+    background: none;
+    color: var(--muted-foreground);
+    font-weight: 400;
+  }
+  .depth-lab .dl-meter {
+    margin: 0;
+    font-weight: 600;
+  }
+  .depth-lab .dl-count {
+    color: var(--muted-foreground);
+    min-width: 4.5rem;
+    text-align: center;
+  }
+  .depth-lab .dl-note {
+    min-height: 2.6em;
+    margin: 0.6rem 0 0;
+    text-align: center;
+    font-weight: 500;
+  }
+  .depth-lab figcaption {
+    margin-top: 0.75rem;
+    color: var(--muted-foreground);
+    font-size: 0.8rem;
+    text-align: center;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .depth-lab * {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+</style>
+
+<script>
+  import {
+    fromLevelOrder,
+    layoutTree,
+    reachable,
+    type Tree,
+  } from "@/utils/traversal";
+  import {
+    bfsSteps,
+    deepestPath,
+    depths,
+    dfsSteps,
+    heights,
+    recursionSteps,
+    rootPath,
+    treeHeight,
+    RECURSIVE_CODE,
+    type BfsStep,
+    type DfsStep,
+    type RecStep,
+  } from "@/utils/treeDepth";
+
+  type Mode = "explore" | "recursion" | "dfs" | "bfs";
+  type AnyStep = RecStep | DfsStep | BfsStep;
+  const NS = "http://www.w3.org/2000/svg";
+  const GX = 46;
+  const GY = 62;
+  const PAD = 30;
+
+  /** Level-order text to values, or an error message. */
+  function parseTree(s: string): (number | null)[] | string {
+    const parts = s.split(/[\s,]+/).filter(Boolean);
+    const vals: (number | null)[] = [];
+    for (const p of parts) {
+      if (/^(null|nil|none|#|-)$/i.test(p)) vals.push(null);
+      else if (/^-?\d{1,3}$/.test(p)) vals.push(Number(p));
+      else return `"${p}" is not a whole number from −999 to 999 or null.`;
+    }
+    if (vals.length && vals[0] === null)
+      return "The root cannot be null. Leave the box empty for an empty tree.";
+    const t = fromLevelOrder(vals);
+    const ids = reachable(t);
+    if (ids.length > 15) return "Use at most 15 nodes so the tree fits.";
+    if (treeHeight(t) > 5) return "Use at most 6 levels so the tree fits.";
+    return vals;
+  }
+
+  function init(root: HTMLElement) {
+    if (root.dataset.ready) return;
+    root.dataset.ready = "1";
+    const cfg = JSON.parse(root.dataset.depthLab as string) as {
+      mode: Mode;
+      tree: (number | null)[];
+    };
+    const mode = cfg.mode;
+    const $ = <T extends Element>(s: string) =>
+      root.querySelector(s) as T | null;
+    const svg = $<SVGSVGElement>(".dl-tree") as SVGSVGElement;
+    const note = $<HTMLElement>(".dl-note") as HTMLElement;
+    const playBtn = $<HTMLButtonElement>('[data-act="play"]');
+
+    let t: Tree = fromLevelOrder([]);
+    let start: number | null = null;
+    let steps: AnyStep[] = [];
+    let at = -1;
+    let sel: number | null = null;
+    let timer: number | undefined;
+    const P = new Map<number, [number, number]>();
+    const nullPos = new Map<string, [number, number]>();
+    const L = (i: number) => t.nodes[i].label;
+
+    if (mode === "recursion") {
+      const code = $<HTMLElement>(".dl-code") as HTMLElement;
+      RECURSIVE_CODE.forEach((line, k) => {
+        const s = document.createElement("span");
+        s.textContent = line;
+        s.dataset.line = String(k);
+        code.append(s);
+      });
+    }
+
+    const el = (
+      name: string,
+      attrs: Record<string, string | number>,
+      cls?: string
+    ) => {
+      const e = document.createElementNS(NS, name);
+      for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+      if (cls) e.setAttribute("class", cls);
+      return e;
+    };
+
+    function draw() {
+      svg.replaceChildren();
+      P.clear();
+      nullPos.clear();
+      const ids = reachable(t);
+      if (!ids.length) {
+        svg.setAttribute("viewBox", "0 0 200 60");
+        svg.append(el("text", { x: 100, y: 30 }, "sub"));
+        (svg.lastChild as SVGTextElement).textContent =
+          "(empty tree: root is nullptr)";
+        return;
+      }
+      layoutTree(t).forEach(([x, y], i) =>
+        P.set(i, [PAD + x * GX, PAD + y * GY])
+      );
+      // In recursion mode, missing children are drawn: the code calls maxDepth on them too.
+      if (mode === "recursion")
+        for (const i of ids)
+          (["left", "right"] as const).forEach(side => {
+            if (t.nodes[i][side] !== null) return;
+            const [x, y] = P.get(i)!;
+            nullPos.set(`${i}-${side}`, [
+              x + (side === "left" ? -0.42 : 0.42) * GX,
+              y + GY * 0.72,
+            ]);
+          });
+      const all = [...P.values(), ...nullPos.values()];
+      const minX = Math.min(...all.map(p => p[0])) - PAD;
+      const maxX = Math.max(...all.map(p => p[0])) + PAD;
+      const maxY =
+        Math.max(...all.map(p => p[1])) + PAD + (mode === "explore" ? 14 : 0);
+      svg.setAttribute("viewBox", `${minX} 0 ${maxX - minX} ${maxY}`);
+      svg.style.maxWidth = `${Math.min(460, (maxX - minX) * 1.25)}px`;
+
+      for (const i of ids)
+        for (const c of [t.nodes[i].left, t.nodes[i].right])
+          if (c !== null) {
+            const [x1, y1] = P.get(i)!;
+            const [x2, y2] = P.get(c)!;
+            svg.append(
+              el("line", { x1, y1, x2, y2, "data-edge": `${i}-${c}` })
+            );
+          }
+      nullPos.forEach(([x2, y2], key) => {
+        const [x1, y1] = P.get(Number(key.split("-")[0]))!;
+        svg.append(
+          el("line", { x1, y1, x2, y2, "data-null-edge": key }, "null-edge")
+        );
+      });
+      nullPos.forEach(([x, y], key) => {
+        const g = el("g", { "data-null": key }, "null");
+        g.append(el("circle", { cx: x, cy: y, r: 9 }));
+        const tx = el("text", { x, y });
+        tx.textContent = "∅";
+        g.append(tx);
+        svg.append(g);
+      });
+      const d = depths(t);
+      const h = heights(t);
+      for (const i of ids) {
+        const [x, y] = P.get(i)!;
+        const g = el("g", {
+          "data-node": i,
+          tabindex: 0,
+          role: "button",
+          "aria-label": `Node ${L(i)}, depth ${d.get(i)}, height ${h.get(i)}`,
+        });
+        g.append(el("circle", { cx: x, cy: y, r: 18 }));
+        const tx = el("text", { x, y });
+        tx.textContent = L(i);
+        g.append(tx);
+        if (mode === "explore") {
+          const sub = el("text", { x, y: y + 29 }, "sub");
+          sub.textContent = `d${d.get(i)} · h${h.get(i)}`;
+          g.append(sub);
+        }
+        const ret = el("text", { x: x + 22, y: y - 18 }, "ret");
+        g.append(ret);
+        svg.append(g);
+      }
+    }
+
+    function load(vals: (number | null)[]) {
+      stopPlay();
+      t = fromLevelOrder(vals);
+      start = t.root;
+      sel = null;
+      draw();
+      compute();
+    }
+
+    function compute() {
+      steps =
+        mode === "recursion"
+          ? recursionSteps(t, start)
+          : mode === "dfs"
+            ? dfsSteps(t)
+            : mode === "bfs"
+              ? bfsSteps(t)
+              : [];
+      at = -1;
+      render();
+    }
+
+    const nodes = () => svg.querySelectorAll<SVGGElement>("g[data-node]");
+    const setEdges = (on: Set<string>, cls: string) =>
+      svg
+        .querySelectorAll<SVGLineElement>("line[data-edge]")
+        .forEach(l =>
+          l.classList.toggle(cls, on.has(l.dataset.edge as string))
+        );
+    const pathEdges = (ids: number[]) =>
+      new Set(ids.slice(1).map((c, k) => `${ids[k]}-${c}`));
+
+    function renderExplore() {
+      const has = t.root !== null;
+      const H = treeHeight(t);
+      if (!has) {
+        note.textContent =
+          "Empty tree: height = −1 (edges), maximum depth = 0 (nodes).";
+        return;
+      }
+      const up = sel === null ? [] : rootPath(t, sel);
+      const down = sel === null ? [] : deepestPath(t, sel);
+      nodes().forEach(g => {
+        const i = Number(g.dataset.node);
+        g.classList.toggle("sel", i === sel);
+        g.classList.toggle("path", up.includes(i) || down.includes(i));
+      });
+      setEdges(pathEdges(up), "on");
+      setEdges(pathEdges(down), "down");
+      const summary = `Tree height = ${H} edges, so maximum depth = ${H + 1} nodes.`;
+      if (sel === null) {
+        note.textContent = `Select a node. ${summary}`;
+        return;
+      }
+      const d = up.length - 1;
+      const h = down.length - 1;
+      note.textContent =
+        `Node ${L(sel)}: depth ${d} (solid path ${up.map(L).join(" → ")}, ${d} edge${d === 1 ? "" : "s"} from the root). ` +
+        `Height ${h} (dashed path ${down.map(L).join(" → ")}, ${h} edge${h === 1 ? "" : "s"} down to its deepest leaf). ${summary}`;
+    }
+
+    function listItems(items: string[], empty: string) {
+      const ol = $<HTMLOListElement>(".dl-list") as HTMLOListElement;
+      ol.replaceChildren();
+      if (!items.length) {
+        const li = document.createElement("li");
+        li.className = "empty";
+        li.textContent = empty;
+        ol.append(li);
+      }
+      for (const s of items) {
+        const li = document.createElement("li");
+        li.textContent = s;
+        ol.append(li);
+      }
+    }
+
+    function render(animate = false) {
+      if (mode === "explore") return renderExplore();
+      const s = steps[at];
+      const g = nodes();
+      const cls = (i: number, name: string, on: boolean) =>
+        svg.querySelector(`g[data-node="${i}"]`)?.classList.toggle(name, on);
+      g.forEach(n => n.classList.remove("cur", "done", "wait", "level"));
+      svg
+        .querySelectorAll("g[data-null]")
+        .forEach(n => n.classList.remove("cur"));
+      svg.querySelectorAll("line").forEach(l => l.classList.remove("on"));
+      g.forEach(
+        n => ((n.querySelector(".ret") as SVGTextElement).textContent = "")
+      );
+
+      if (mode === "recursion") {
+        const r = s as RecStep | undefined;
+        const stack = r?.stack ?? [];
+        const top = stack.at(-1);
+        for (const [i, v] of Object.entries(r?.returned ?? {})) {
+          cls(Number(i), "done", true);
+          const tx = svg.querySelector(
+            `g[data-node="${i}"] .ret`
+          ) as SVGTextElement;
+          tx.textContent = `=${v}`;
+        }
+        const chain = stack
+          .filter(f => f.node !== null)
+          .map(f => f.node as number);
+        chain.forEach(i => cls(i, "wait", true));
+        setEdges(pathEdges(chain), "on");
+        if (top && top.node !== null) cls(top.node, "cur", true);
+        if (top && top.node === null) {
+          const key = `${top.parent}-${top.side}`;
+          svg.querySelector(`g[data-null="${key}"]`)?.classList.add("cur");
+          svg
+            .querySelector(`line[data-null-edge="${key}"]`)
+            ?.classList.add("on");
+        }
+        // The node that just returned gets its value animated.
+        if (animate && r?.ret !== undefined && r.line === 6) {
+          const done = Object.keys(r.returned).find(
+            k => !(steps[at - 1] as RecStep | undefined)?.returned[Number(k)]
+          );
+          const tx = done && svg.querySelector(`g[data-node="${done}"] .ret`);
+          if (tx) {
+            tx.classList.remove("pop");
+            (tx as SVGTextElement).getBBox();
+            tx.classList.add("pop");
+          }
+        }
+        root
+          .querySelectorAll<HTMLElement>(".dl-code span")
+          .forEach(sp =>
+            sp.classList.toggle("on", Number(sp.dataset.line) === r?.line)
+          );
+        listItems(
+          [...stack]
+            .reverse()
+            .map(f =>
+              f.node === null
+                ? `maxDepth(nullptr)  ← ${f.side} of ${L(f.parent as number)}`
+                : `maxDepth(${L(f.node)})  left=${f.left ?? "?"}  right=${f.right ?? "?"}`
+            ),
+          at < 0 ? "(no calls yet)" : "(empty: every call has returned)"
+        );
+        $<HTMLElement>(".dl-meter")!.textContent =
+          r?.ret !== undefined
+            ? `Returned: ${r.ret}`
+            : start === null
+              ? ""
+              : `Starting at node ${L(start)}`;
+        note.textContent =
+          r?.note ??
+          (start === null
+            ? "The tree is empty. Press Next to see maxDepth(nullptr)."
+            : `Press Next or Play to run maxDepth(${L(start)}). Select another node to start from its subtree.`);
+      }
+
+      if (mode === "dfs") {
+        const d = s as DfsStep | undefined;
+        (d?.visited ?? []).forEach(i => cls(i, "done", true));
+        (d?.stack ?? []).forEach(([i]) => cls(i, "wait", true));
+        if (d?.current !== undefined) cls(d.current, "cur", true);
+        listItems(
+          [...(d?.stack ?? [])].reverse().map(([i, k]) => `(${L(i)}, ${k})`),
+          at < 0 ? "(not started)" : "(empty)"
+        );
+        $<HTMLElement>(".dl-meter")!.textContent =
+          `maxDepth so far: ${d?.best ?? 0}`;
+        note.textContent =
+          d?.note ?? "Press Next or Play to run the iterative DFS.";
+      }
+
+      if (mode === "bfs") {
+        const b = s as BfsStep | undefined;
+        (b?.visited ?? []).forEach(i => cls(i, "done", true));
+        (b?.level ?? []).forEach(i => cls(i, "level", true));
+        (b?.queue ?? []).forEach(i => cls(i, "wait", true));
+        if (b?.current !== undefined) cls(b.current, "cur", true);
+        listItems(
+          (b?.queue ?? []).map(i => L(i)),
+          at < 0 ? "(not started)" : "(empty)"
+        );
+        $<HTMLElement>(".dl-meter")!.textContent =
+          `depth = ${b?.depth ?? 0}` +
+          (b?.level.length
+            ? ` · current level: ${b.level.map(L).join(", ")}`
+            : "");
+        note.textContent =
+          b?.note ?? "Press Next or Play to run BFS level by level.";
+      }
+
+      $<HTMLElement>(".dl-count")!.textContent = `${at + 1} / ${steps.length}`;
+      $<HTMLButtonElement>('[data-act="prev"]')!.disabled = at < 0;
+      $<HTMLButtonElement>('[data-act="reset"]')!.disabled = at < 0;
+      $<HTMLButtonElement>('[data-act="next"]')!.disabled =
+        at >= steps.length - 1;
+      playBtn!.disabled = steps.length === 0;
+    }
+
+    function stopPlay() {
+      clearInterval(timer);
+      timer = undefined;
+      if (playBtn) playBtn.textContent = "▶ Play";
+    }
+    function go(to: number) {
+      const fwd = to === at + 1;
+      at = Math.max(-1, Math.min(steps.length - 1, to));
+      if (at === steps.length - 1) stopPlay();
+      render(fwd);
+    }
+
+    function selectNode(i: number) {
+      if (mode === "explore") {
+        sel = sel === i ? null : i;
+        render();
+      } else if (mode === "recursion") {
+        stopPlay();
+        start = i;
+        compute();
+      }
+    }
+
+    root.addEventListener("click", e => {
+      const target = e.target as Element;
+      const act = target.closest<HTMLElement>("[data-act]")?.dataset.act;
+      if (act === "reset") (stopPlay(), go(-1));
+      if (act === "prev") (stopPlay(), go(at - 1));
+      if (act === "next") (stopPlay(), go(at + 1));
+      if (act === "play") {
+        if (timer) stopPlay();
+        else {
+          if (at === steps.length - 1) at = -1;
+          playBtn!.textContent = "❚❚ Pause";
+          timer = window.setInterval(() => go(at + 1), 900);
+          go(at + 1);
+        }
+      }
+      const g = target.closest<SVGGElement>("g[data-node]");
+      if (g) selectNode(Number(g.dataset.node));
+    });
+    svg.addEventListener("keydown", e => {
+      const g = (e.target as Element).closest<SVGGElement>("g[data-node]");
+      if (!g || (e.key !== "Enter" && e.key !== " ")) return;
+      e.preventDefault();
+      selectNode(Number(g.dataset.node));
+    });
+    const input = $<HTMLInputElement>("input") as HTMLInputElement;
+    const submit = () => {
+      const parsed = parseTree(input.value);
+      if (typeof parsed === "string") {
+        stopPlay();
+        note.textContent = parsed; // keep the current drawing
+        return;
+      }
+      load(parsed);
+    };
+    $<HTMLFormElement>("[data-form]")!.addEventListener("submit", e => {
+      e.preventDefault();
+      submit();
+    });
+    $<HTMLSelectElement>("[data-preset]")!.addEventListener("change", e => {
+      const v = (e.target as HTMLSelectElement).value;
+      const opt = (e.target as HTMLSelectElement).selectedOptions[0];
+      if (opt.index === 0) return;
+      input.value = v;
+      submit();
+    });
+    load(cfg.tree);
+  }
+
+  const boot = () =>
+    document.querySelectorAll<HTMLElement>("[data-depth-lab]").forEach(init);
+  boot();
+  document.addEventListener("astro:page-load", boot);
+</script>

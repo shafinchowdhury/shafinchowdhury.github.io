@@ -27,7 +27,7 @@ A **tree** is a data structure that stores items in a hierarchy: one node at the
 
 This guide builds everything from scratch in C++: the vocabulary, the different kinds of binary tree, how to create a tree from code and from input, and all four traversals traced step by step on **one example tree**, so you can compare their outputs side by side.
 
-> **Tree & Graph series, step 1 of 10.** Next: [Binary Search Tree (BST) in C++](/posts/binary-search-tree-bst/). Full series on the [Trees & Graphs topic page](/topics/trees-graphs/).
+> **Tree & Graph series, step 1 of 11.** Next: [Binary Search Tree (BST) in C++](/posts/binary-search-tree-bst/). Full series on the [Trees & Graphs topic page](/topics/trees-graphs/).
 
 ---
 
@@ -58,8 +58,8 @@ struct Node {
 ```
 
 - `data` holds the value (an `int` here; it could be a `string` or any type).
-- `left` points to the root of the left subtree, or `nullptr` if there is none.
-- `right` points to the root of the right subtree, or `nullptr` if there is none.
+- `left` points to the root of the left subtree (left child), or `nullptr` if there is none.
+- `right` points to the root of the right subtree (right child), or `nullptr` if there is none.
 
 The constructor sets both pointers to `nullptr`, so a freshly created node is a leaf. Forgetting to initialise these pointers is one of the most common beginner bugs, because an uninitialised pointer holds garbage and your traversal will crash when it follows it.
 
@@ -134,8 +134,8 @@ Here is the binary tree used for every example in this article:
 For a binary tree with height $h$ (in edges) and $n$ nodes:
 
 - Level $i$ has at most $2^i$ nodes (level 0 has 1, level 1 has 2, level 2 has 4, ...).
-- The tree has at most $2^{h+1} - 1$ nodes.
-- The minimum possible height is $\lfloor \log_2 n \rfloor$; the maximum is $n - 1$ (a chain).
+- The tree has at most $2^{h+1} - 1$ nodes. where h is the height.
+- The minimum possible height is $\lfloor \log_2 n \rfloor$; the maximum is $n - 1$ (a chain). where n is nodes. 
 - In any binary tree, if $n_0$ is the number of leaves and $n_2$ the number of nodes with two children, then $n_0 = n_2 + 1$.
 - A tree with $n$ nodes has $n - 1$ edges and $n + 1$ `nullptr` child pointers.
 

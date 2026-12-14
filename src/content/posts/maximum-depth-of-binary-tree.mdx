@@ -1,0 +1,737 @@
+---
+title: "Maximum Depth or Height of a Binary Tree"
+seoTitle: "Maximum Depth of Binary Tree: Recursive & Iterative C++"
+keyword: "maximum depth of binary tree"
+author: "Shafin Chowdhury"
+pubDatetime: 2026-12-11T00:00:00+06:00
+featured: false
+draft: false
+tags:
+  - cpp
+  - data-structures
+  - trees
+  - recursion
+  - beginners
+description: "Find the maximum depth of a binary tree (its height) with recursion, iterative DFS and BFS in C++, with diagrams and interactive step-by-step visualizers."
+related:
+  - tree-binary-tree-traversals
+  - tree-interview-questions
+  - dfs-vs-bfs
+  - binary-search-tree-bst
+---
+
+import Diagram from "@/components/Diagram.astro";
+import DepthLab from "@/components/DepthLab.astro";
+
+The **maximum depth of a binary tree** is the number of nodes on the longest path from the root down to a leaf. It is the same quantity as the **height** of the tree, just counted in nodes instead of edges. The classic solution is one line of recursion: the depth of a tree is **1 + the larger of its two subtree depths**, and an empty tree has depth 0. It visits every node once, so it runs in $O(n)$ time.
+
+This guide explains *why* that line works, traces the recursion call by call, and then solves the same problem two more ways, with an explicit stack (iterative DFS) and with a queue (BFS, level by level). Four interactive visualizers run the real algorithms so you can watch every call, push and pop.
+
+> **Tree & Graph series, step 11 of 11.** You should know [binary trees and the four traversals](/posts/tree-binary-tree-traversals/). Maximum depth is also question 10 in [Tree Interview Questions](/posts/tree-interview-questions/); this article is the full deep-dive. All parts: [Trees & Graphs](/topics/trees-graphs/).
+
+---
+
+## Table of contents
+
+## What Is the Maximum Depth of a Binary Tree?
+
+Start with this tree:
+
+```text
+        1
+       / \
+      2   3
+     /
+    4
+   /
+  5
+```
+
+There are two root-to-leaf paths: `1 → 3` and `1 → 2 → 4 → 5`. The longest one has **4 nodes** and **3 edges**. So:
+
+- the **maximum depth** of this tree is **4** (counting nodes);
+- the **height** of this tree is **3** (counting edges).
+
+Both numbers describe the same path. They differ by exactly one because a path with $k$ nodes has $k - 1$ edges.
+
+### The convention used in this article
+
+Counting conventions are the number one source of off-by-one answers in this topic, so here they are once, fixed for the whole article:
+
+| Quantity | Measured in | Empty tree | Single node | Tree above |
+| --- | --- | --- | --- | --- |
+| **Depth of a node** | Edges from the root to the node | n/a | root: 0 | node 5: 3 |
+| **Height of a node or tree** | Edges on the longest downward path to a leaf | −1 | 0 | 3 |
+| **Maximum depth** (LeetCode 104, most interviews) | **Nodes** on the longest root-to-leaf path | 0 | 1 | 4 |
+
+For any non-empty tree: **maximum depth (nodes) = height (edges) + 1.** For the empty tree, the height is −1 and the maximum depth is 0, so the formula still holds.
+
+Textbooks and this site's [tree guide](/posts/tree-binary-tree-traversals/) measure height in edges. LeetCode's "Maximum Depth of Binary Tree" and most interview questions count nodes. Neither is wrong; just say which one you are using, and never mix them in one answer.
+
+### Why calculate the maximum depth?
+
+The height of a tree decides how fast almost every tree algorithm is:
+
+- **Search, insert and delete in a BST** cost $O(h)$. A [balanced BST](/posts/binary-search-tree-bst/) keeps $h$ near $\log_2 n$; a skewed one has $h = n - 1$.
+- **Recursion depth** of any tree traversal is $h + 1$ frames, which decides whether it can overflow the call stack.
+- **Balance checks** (AVL trees, LeetCode 110) compare the heights of left and right subtrees.
+- **Diameter, level-order printing, tree drawing and serialization** all need the height or something computed the same way.
+
+It is also the smallest complete example of "solve the problem for each subtree and combine the answers", the pattern behind most tree recursion. Learn it properly once and diameter, balance and path-sum problems follow the same shape.
+
+## Depth vs Height: What Is the Difference?
+
+**Depth** looks **up**: the depth of a node is the number of edges on the path from the **root down to that node**. **Height** looks **down**: the height of a node is the number of edges on the **longest path from that node down to a leaf**.
+
+<Diagram
+  src="maximum-depth-of-binary-tree/depth-and-height"
+  alt="The tree 1, 2, 3, 4, 5 with each node labelled. Node 1: depth 0, height 3. Node 2: depth 1, height 2. Node 3: depth 1, height 0. Node 4: depth 2, height 1. Node 5: depth 3, height 0. The path 1, 2, 4, 5 is highlighted as the longest root-to-leaf path: height 3 edges, maximum depth 4 nodes."
+/>
+
+- **Root depth** is always 0: there are no edges between the root and itself.
+- **Leaf height** is always 0: a leaf has no path going further down.
+- **Leaf depth** varies: node 3 is a leaf at depth 1, node 5 is a leaf at depth 3.
+- **Node height** is the height of the subtree rooted at that node: node 2 has height 2 because of the path `2 → 4 → 5`.
+- **Tree height** is the height of the root.
+- **Maximum depth of the tree** is the largest depth of any node, which equals the tree height in edges, or tree height + 1 counted in nodes.
+
+| | Depth of a node | Height of a node |
+| --- | --- | --- |
+| Direction | Root → node (top-down) | Node → deepest leaf (bottom-up) |
+| Root | 0 | Height of the tree |
+| A leaf | Its distance from the root | 0 |
+| Computed with | Parent's depth + 1 (pass values **down**) | 1 + max of children's heights (return values **up**) |
+| Natural traversal | Preorder / BFS | Postorder |
+
+That last row matters: depth flows **down** the tree from parent to child, height flows **up** from children to parent. The recursive solution below computes heights (values returned upward); the iterative DFS and BFS solutions compute depths (values carried downward). Both reach the same maximum.
+
+### Depth and height explorer
+
+Select any node to see its depth (solid path from the root) and its height (dashed path to its deepest leaf). Every node shows `d` for depth and `h` for height. Load your own tree in LeetCode level-order format, for example `1, 2, 3, null, 4`.
+
+<DepthLab
+  mode="explore"
+  tree={[1, 2, 3, 4, null, null, null, 5]}
+  caption="Depth and height explorer. d = depth (edges from the root), h = height (edges down to the deepest leaf)."
+/>
+
+## Understanding the Problem
+
+**Problem (LeetCode 104).** Given the `root` of a binary tree, return its maximum depth: the number of nodes along the longest path from the root node down to the farthest leaf node.
+
+The function receives one pointer and must return one integer. It does not need to know which path is the longest, only how long it is. Here are the cases it must handle, with answers in the node-count convention (height in edges in brackets):
+
+| Case | Tree (level order) | Maximum depth | Height (edges) |
+| --- | --- | --- | --- |
+| 1. Empty tree | `[]` | **0** | −1 |
+| 2. Single node | `[1]` | **1** | 0 |
+| 3. Balanced (perfect) | `[1, 2, 3, 4, 5, 6, 7]` | **3** | 2 |
+| 4. Left-skewed | `[1, 2, null, 3, null, 4]` | **4** | 3 |
+| 5. Right-skewed | `[1, null, 2, null, 3, null, 4]` | **4** | 3 |
+| 6. Irregular | `[1, 2, 3, null, 4, 5, null, null, 6]` | **4** | 3 |
+
+The irregular tree looks like this. Its longest path is `1 → 2 → 4 → 6`, even though node 2 has no left child:
+
+```text
+        1
+       / \
+      2   3
+       \  /
+       4 5
+        \
+         6
+```
+
+<Diagram
+  src="maximum-depth-of-binary-tree/balanced-vs-skewed"
+  alt="Three trees. A balanced tree of 7 nodes, 1 to 7, with height 2 and maximum depth 3. A left-skewed chain 1, 2, 3, 4 with height 3 and maximum depth 4. A right-skewed chain 1, 2, 3, 4 with height 3 and maximum depth 4."
+/>
+
+Notice what shape does: 7 nodes arranged in a balanced tree give depth 3, while only 4 nodes in a chain give depth 4. The maximum depth of an $n$-node binary tree is somewhere between $\lfloor \log_2 n \rfloor + 1$ (balanced) and $n$ (a chain).
+
+## The Recursive Approach: The Core Idea
+
+**The recursive definition of maximum depth:**
+
+```text
+depth(nullptr) = 0
+depth(node)    = 1 + max(depth(node->left), depth(node->right))
+```
+
+Read the second line as a sentence: *the longest path down from this node is this node itself, plus the longest path down from whichever child goes deeper.* That is the whole algorithm. The rest of this section explains why each piece is there.
+
+### Why return 0 for a null node?
+
+`nullptr` represents an **empty tree**, a tree with no nodes. The longest root-to-leaf path in an empty tree contains no nodes, so its depth is 0.
+
+There is a practical reason too. Look at a leaf: both children are `nullptr`. With the base case returning 0, the leaf gets `1 + max(0, 0) = 1`, which is exactly right: a single node is a path of one node. If the base case returned 1, every leaf would get depth 2 and the whole answer would be off by one. The base case is chosen so that the formula gives the right answer for the smallest real tree.
+
+(If you count **edges** instead, the base case is −1: then a leaf gets `1 + max(-1, -1) = 0`, the correct height of a leaf.)
+
+### Why compute both the left and the right subtree?
+
+The longest path from a node must go through exactly one of its children, but you cannot know which one without measuring both. In our first tree, the left subtree of 1 has depth 3 and the right has depth 1. A different tree could have the deep part on the right. Skipping either side could miss the longest path.
+
+### Why `max()`?
+
+We want the **longest** path, and the paths through the left child and through the right child are the only candidates. `max` picks the longer. Using `min` would instead compute the shortest path to a *missing* child, which is a different (and subtly wrong) problem; see [Common Mistakes](#common-mistakes).
+
+### Why add 1?
+
+The subtree depths count the nodes **below** the current node. The current node is also on the path, so it adds one more. Without the `+ 1`, every call would return 0 and the answer would always be 0.
+
+### How does the recursion reach the base case?
+
+Each call is made on a child, which is one level further down. A tree is finite, so going down one level at a time must eventually step past a leaf into `nullptr`, where the base case returns without making any more calls. Then the answers travel back up: each call waits for its two children, combines their answers, and returns to its parent.
+
+This is a **postorder** pattern: a node can only compute its answer **after** both subtrees are finished. The values flow **from the leaves upward to the root**.
+
+### Dry run: maxDepth on a four-node tree
+
+Trace the recursion on this tree:
+
+```text
+        1
+       / \
+      2   3
+     /
+    4
+```
+
+Every call, including the calls on missing children, in the order they happen. Indentation shows which call is waiting for which:
+
+```text
+maxDepth(1)
+├─ maxDepth(2)
+│  ├─ maxDepth(4)
+│  │  ├─ maxDepth(nullptr) → 0          left of 4
+│  │  ├─ maxDepth(nullptr) → 0          right of 4
+│  │  └─ return 1 + max(0, 0) = 1
+│  ├─ maxDepth(nullptr) → 0             right of 2
+│  └─ return 1 + max(1, 0) = 2
+├─ maxDepth(3)
+│  ├─ maxDepth(nullptr) → 0             left of 3
+│  ├─ maxDepth(nullptr) → 0             right of 3
+│  └─ return 1 + max(0, 0) = 1
+└─ return 1 + max(2, 1) = 3
+```
+
+Reading it from the bottom of each branch upward:
+
+1. The deepest calls are on the empty children of 4. Each returns **0**.
+2. Node 4 combines them: `1 + max(0, 0) = 1`. A leaf has depth 1.
+3. Node 2 has left depth 1 (from 4) and right depth 0 (no right child): `1 + max(1, 0) = 2`.
+4. Node 3 is a leaf: **1**.
+5. The root combines its children's answers: `1 + max(2, 1) = 3`. **The maximum depth is 3.**
+
+There are 4 real nodes and 5 `nullptr` calls: a binary tree with $n$ nodes always has $n + 1$ empty child slots, so the function makes $2n + 1$ calls in total.
+
+<Diagram
+  src="maximum-depth-of-binary-tree/recursive-call-tree"
+  alt="Call tree for maxDepth on the tree 1(2(4), 3). Each real node shows the value it returns: 1 returns 3, 2 returns 2, 3 returns 1, 4 returns 1. Five empty calls, marked with the empty-set symbol, each return 0: two under 4, one as the right child of 2, two under 3."
+/>
+
+### The call stack while the recursion runs
+
+Each call that has not returned yet keeps a **stack frame** with its own `root`, `leftDepth` and `rightDepth`. The stack is deepest when the recursion reaches an empty child of the deepest leaf. Here it holds 4 frames: `maxDepth(1)`, `maxDepth(2)`, `maxDepth(4)` and `maxDepth(nullptr)`. Then it unwinds, and each returning call hands its value to the frame below it.
+
+<Diagram
+  src="maximum-depth-of-binary-tree/recursion-stack"
+  alt="Five snapshots of the call stack. 1: the deepest point, with maxDepth(1), maxDepth(2), maxDepth(4) and maxDepth of an empty left child of 4 on the stack. 2: after maxDepth(4) returns 1, maxDepth(2) has L=1. 3: after maxDepth(2) returns 2, maxDepth(1) has L=2. 4: after maxDepth(3) returns 1, maxDepth(1) has L=2 and R=1. 5: maxDepth(1) returns 3 and the stack is empty."
+/>
+
+The maximum number of frames is height + 2 in this counting (one per node on the longest path, plus the final `nullptr` call), so the extra space is $O(h)$.
+
+## Recursive C++ Implementation
+
+```cpp file="max_depth_recursive.cpp"
+#include <algorithm>
+#include <iostream>
+using namespace std;
+
+struct Node {
+    int data;
+    Node* left;
+    Node* right;
+    explicit Node(int value) : data(value), left(nullptr), right(nullptr) {}
+};
+
+// Maximum depth = number of nodes on the longest root-to-leaf path.
+int maxDepth(Node* root) {
+    if (root == nullptr) {
+        return 0;
+    }
+
+    int leftDepth = maxDepth(root->left);
+    int rightDepth = maxDepth(root->right);
+
+    return 1 + max(leftDepth, rightDepth);
+}
+
+// Height = number of edges on that path (empty tree = -1).
+int height(Node* root) {
+    if (root == nullptr) {
+        return -1;
+    }
+    return 1 + max(height(root->left), height(root->right));
+}
+
+void destroy(Node* root) {
+    if (root == nullptr) {
+        return;
+    }
+    destroy(root->left);
+    destroy(root->right);
+    delete root;
+}
+
+int main() {
+    //         1
+    //        / \
+    //       2   3
+    //      /
+    //     4
+    //    /
+    //   5
+    Node* root = new Node(1);
+    root->left = new Node(2);
+    root->right = new Node(3);
+    root->left->left = new Node(4);
+    root->left->left->left = new Node(5);
+
+    cout << "Maximum depth (nodes): " << maxDepth(root) << "\n";
+    cout << "Height (edges): " << height(root) << "\n";
+    cout << "Empty tree: maxDepth = " << maxDepth(nullptr)
+         << ", height = " << height(nullptr) << "\n";
+
+    destroy(root);
+    return 0;
+}
+```
+
+Output:
+
+```text
+Maximum depth (nodes): 4
+Height (edges): 3
+Empty tree: maxDepth = 0, height = -1
+```
+
+Line by line:
+
+- **`struct Node`**: each node stores a value and two child pointers, set to `nullptr` by the constructor. This is the same node type as in the [tree guide](/posts/tree-binary-tree-traversals/).
+- **`if (root == nullptr) return 0;`**: the base case. An empty tree has depth 0, and this is what stops the recursion.
+- **`int leftDepth = maxDepth(root->left);`**: solve the same problem for the left subtree. Trust that the call returns the correct depth of that subtree; the base case and the formula guarantee it.
+- **`int rightDepth = maxDepth(root->right);`**: the same for the right subtree.
+- **`return 1 + max(leftDepth, rightDepth);`**: the longer of the two subtrees, plus this node.
+- **`height`**: the same algorithm in the edge convention. Only the base case changes, from 0 to −1.
+- **`destroy`**: frees the nodes in postorder (children before parent). It has nothing to do with depth, but a complete program should not leak memory.
+
+The values stored in the nodes are never read. Depth depends only on the **shape** of the tree, which is why duplicate values make no difference.
+
+## Interactive Recursion Visualizer
+
+Step through `maxDepth` one action at a time. The highlighted code line is the one executing, the call stack shows every unfinished call with its `leftDepth` (`left`) and `rightDepth` (`right`) once known, and each finished node shows its return value. Dashed `∅` circles are the empty children: the function really is called on them. **Select any node** to start the recursion from that node's subtree instead of the root.
+
+<DepthLab
+  mode="recursion"
+  tree={[1, 2, 3, 4]}
+  caption="Recursive maxDepth, one step at a time: enter, null check, left call, right call, max, add 1, return."
+/>
+
+Try the left-skewed preset and watch the call stack grow to one frame per level, then try the balanced preset and see that it never grows past four.
+
+## Iterative Approach: DFS With an Explicit Stack
+
+Recursion uses the program's call stack for you. You can manage a stack yourself instead, which removes the risk of stack overflow on very deep trees.
+
+The trick is to store each node **together with its depth**: a `stack<pair<Node*, int>>`. The depth then travels *down* with the node (top-down), instead of being returned *up* (bottom-up):
+
+1. If the tree is empty, return 0. Otherwise push `(root, 1)`: the root is on a path of 1 node.
+2. Pop a pair `(node, depth)`.
+3. Update the answer: `best = max(best, depth)`.
+4. Push each existing child with `depth + 1`.
+5. Repeat until the stack is empty, then return `best`.
+
+```cpp
+int maxDepth(Node* root) {
+    if (root == nullptr) {
+        return 0;
+    }
+    stack<pair<Node*, int>> st;
+    st.push({root, 1});
+    int best = 0;
+    while (!st.empty()) {
+        auto [node, depth] = st.top();
+        st.pop();
+        best = max(best, depth);
+        if (node->right != nullptr) {
+            st.push({node->right, depth + 1});
+        }
+        if (node->left != nullptr) {
+            st.push({node->left, depth + 1});
+        }
+    }
+    return best;
+}
+```
+
+Pushing the right child first makes the left child pop first, so nodes are visited in preorder. The order does not affect the answer: every node is visited exactly once with its correct depth, and `max` does not care about order.
+
+**Dry run on `1(2(4), 3)`:**
+
+<Diagram
+  src="maximum-depth-of-binary-tree/dfs-stack"
+  alt="The tree 1(2(4), 3) with badges for depth in nodes: 1 has 1, 2 and 3 have 2, 4 has 3. A table of steps: pop (1, 1), stack becomes (3, 2) (2, 2), max 1. Pop (2, 2), stack becomes (3, 2) (4, 3), max 2. Pop (4, 3), stack (3, 2), max 3. Pop (3, 2), stack empty, max 3. Answer 3."
+/>
+
+<DepthLab
+  mode="dfs"
+  tree={[1, 2, 3, 4]}
+  caption="Iterative DFS. Each stack entry is (node, depth); the answer is the largest depth ever popped."
+/>
+
+**Complexity.** Each node is pushed and popped once: $O(n)$ time. The stack holds the nodes waiting on the current path plus at most one pending sibling per level, so it stays $O(h)$ in this preorder style. That is $O(\log n)$ for a balanced tree and $O(n)$ for a skewed one, the same as recursion, but on the **heap** (dynamically allocated memory), which is much larger than the call stack.
+
+## BFS Approach: Level Order Traversal With a Queue
+
+[Level order traversal](/posts/tree-binary-tree-traversals/) (breadth-first search on a tree) visits the tree **one level at a time**: the root, then all nodes at depth 1, then depth 2, and so on. The maximum depth is simply **the number of levels**. So count them:
+
+1. Push the root into a queue.
+2. While the queue is not empty, record `levelSize = q.size()`. At this moment the queue holds **exactly one complete level**.
+3. Pop exactly `levelSize` nodes, pushing their children. Those children form the next level and wait behind.
+4. After the loop over one level, `depth++`.
+5. When the queue is empty, `depth` is the number of levels.
+
+```cpp
+int maxDepth(Node* root) {
+    if (root == nullptr) {
+        return 0;
+    }
+
+    queue<Node*> q;
+    q.push(root);
+
+    int depth = 0;
+
+    while (!q.empty()) {
+        int levelSize = q.size();
+
+        for (int i = 0; i < levelSize; i++) {
+            Node* current = q.front();
+            q.pop();
+
+            if (current->left != nullptr) {
+                q.push(current->left);
+            }
+
+            if (current->right != nullptr) {
+                q.push(current->right);
+            }
+        }
+
+        depth++;
+    }
+
+    return depth;
+}
+```
+
+**Why does `levelSize` make this work?** While processing a level, the queue contains the rest of the current level at the front and the next level's nodes (just pushed) at the back. Without `levelSize`, the loop could not tell where one level ends and the next begins. Taking a snapshot of the size before the inner loop draws that boundary, so `depth` increases exactly once per level.
+
+<Diagram
+  src="maximum-depth-of-binary-tree/bfs-levels"
+  alt="The tree 1, 2, 3, 4, 5 drawn in four horizontal bands, one per level. Level bands show the queue at the start of each level: [1], [2, 3], [4], [5], and the depth after finishing that level: 1, 2, 3, 4."
+/>
+
+<DepthLab
+  mode="bfs"
+  tree={[1, 2, 3, 4, null, null, null, 5]}
+  caption="BFS level by level. The outlined nodes are the current level; depth increases when a whole level has been processed."
+/>
+
+**Complexity.** Every node is pushed and popped once: $O(n)$ time. The queue holds at most about one full level plus part of the next, so the extra space is $O(w)$, where $w$ is the **maximum width**: the largest number of nodes on any single level.
+
+## Recursive DFS vs Iterative DFS vs BFS
+
+All three approaches visit every node once and return the same answer. They differ in how they carry information and in how much memory they need.
+
+| | Recursive DFS | Iterative DFS | BFS (level order) |
+| --- | --- | --- | --- |
+| Data structure | Call stack (implicit) | `stack<pair<Node*, int>>` | `queue<Node*>` |
+| Direction of information | Heights returned **up** | Depths carried **down** | Levels counted top to bottom |
+| Time complexity | $O(n)$ | $O(n)$ | $O(n)$ |
+| Auxiliary space | $O(h)$ call stack | $O(h)$ stack | $O(w)$ queue |
+| Uses recursion | Yes | No | No |
+| Advantages | Shortest code; mirrors the definition; easy to prove correct | No call-stack overflow; easy to pause or extend | Natural "count the levels" idea; finds the *minimum* depth early |
+| Limitations | Can overflow the stack on very deep trees | More code; must store depth with each node | Memory grows with width: about $n/2$ for a balanced tree |
+
+### Tree height vs tree width
+
+- **Height** $h$ is how **tall** the tree is: edges on the longest root-to-leaf path.
+- **Width** $w$ is how **wide** the tree is: the most nodes on any one level.
+
+They pull in opposite directions. A **perfect** tree with $n$ nodes is short and wide: $h \approx \log_2 n$, while its last level holds about $n/2$ nodes. So DFS needs $O(\log n)$ memory and BFS needs $O(n)$. A **skewed** tree (a chain) is tall and thin: $h = n - 1$ while $w = 1$. So DFS needs $O(n)$ memory and BFS needs $O(1)$.
+
+### Stack limits on skewed trees
+
+Recursive depth equals the tree height, and the call stack is small: commonly 8 MB on Linux and macOS and 1 MB on Windows. On the machine used for this article (macOS, 8 MB stack), recursive `maxDepth` handled a left-skewed chain of 100,000 nodes, but a chain of 1,000,000 nodes **crashed with a stack overflow** (segmentation fault), with and without `-O2`. LeetCode's constraints (up to $10^4$ nodes) are safe for recursion. For untrusted or huge inputs, use the iterative DFS or BFS version.
+
+### Complete program: all three approaches agree
+
+```cpp file="max_depth_all.cpp"
+#include <algorithm>
+#include <climits>
+#include <iostream>
+#include <queue>
+#include <stack>
+#include <utility>
+#include <vector>
+using namespace std;
+
+struct Node {
+    int data;
+    Node* left;
+    Node* right;
+    explicit Node(int value) : data(value), left(nullptr), right(nullptr) {}
+};
+
+// 1. Recursive DFS: O(n) time, O(h) call stack.
+int maxDepthRecursive(Node* root) {
+    if (root == nullptr) {
+        return 0;
+    }
+    return 1 + max(maxDepthRecursive(root->left), maxDepthRecursive(root->right));
+}
+
+// 2. Iterative DFS with a stack of (node, depth): O(n) time, O(h) stack.
+int maxDepthIterative(Node* root) {
+    if (root == nullptr) {
+        return 0;
+    }
+    stack<pair<Node*, int>> st;
+    st.push({root, 1});
+    int best = 0;
+    while (!st.empty()) {
+        auto [node, depth] = st.top();
+        st.pop();
+        best = max(best, depth);
+        if (node->right != nullptr) {
+            st.push({node->right, depth + 1});
+        }
+        if (node->left != nullptr) {
+            st.push({node->left, depth + 1});
+        }
+    }
+    return best;
+}
+
+// 3. BFS, one level per iteration: O(n) time, O(w) queue.
+int maxDepthBfs(Node* root) {
+    if (root == nullptr) {
+        return 0;
+    }
+
+    queue<Node*> q;
+    q.push(root);
+
+    int depth = 0;
+
+    while (!q.empty()) {
+        int levelSize = q.size();
+
+        for (int i = 0; i < levelSize; i++) {
+            Node* current = q.front();
+            q.pop();
+
+            if (current->left != nullptr) {
+                q.push(current->left);
+            }
+
+            if (current->right != nullptr) {
+                q.push(current->right);
+            }
+        }
+
+        depth++;
+    }
+
+    return depth;
+}
+
+// Build a tree from LeetCode-style level order; NONE marks a missing child.
+const int NONE = INT_MIN;
+Node* build(const vector<int>& values) {
+    if (values.empty() || values[0] == NONE) {
+        return nullptr;
+    }
+    Node* root = new Node(values[0]);
+    queue<Node*> q;
+    q.push(root);
+    size_t i = 1;
+    while (!q.empty() && i < values.size()) {
+        Node* node = q.front();
+        q.pop();
+        if (i < values.size() && values[i] != NONE) {
+            node->left = new Node(values[i]);
+            q.push(node->left);
+        }
+        i++;
+        if (i < values.size() && values[i] != NONE) {
+            node->right = new Node(values[i]);
+            q.push(node->right);
+        }
+        i++;
+    }
+    return root;
+}
+
+void destroy(Node* root) {
+    if (root == nullptr) {
+        return;
+    }
+    destroy(root->left);
+    destroy(root->right);
+    delete root;
+}
+
+int main() {
+    vector<pair<const char*, vector<int>>> tests = {
+        {"Empty tree", {}},
+        {"Single node", {1}},
+        {"Balanced", {1, 2, 3, 4, 5, 6, 7}},
+        {"Left-skewed", {1, 2, NONE, 3, NONE, 4}},
+        {"Right-skewed", {1, NONE, 2, NONE, 3, NONE, 4}},
+        {"Irregular", {1, 2, 3, NONE, 4, 5, NONE, NONE, 6}},
+        {"Duplicates", {7, 7, 7, 7}},
+    };
+    for (const auto& [name, values] : tests) {
+        Node* root = build(values);
+        cout << name << ": recursive " << maxDepthRecursive(root)
+             << ", iterative " << maxDepthIterative(root)
+             << ", BFS " << maxDepthBfs(root) << "\n";
+        destroy(root);
+    }
+    return 0;
+}
+```
+
+Output:
+
+```text
+Empty tree: recursive 0, iterative 0, BFS 0
+Single node: recursive 1, iterative 1, BFS 1
+Balanced: recursive 3, iterative 3, BFS 3
+Left-skewed: recursive 4, iterative 4, BFS 4
+Right-skewed: recursive 4, iterative 4, BFS 4
+Irregular: recursive 4, iterative 4, BFS 4
+Duplicates: recursive 3, iterative 3, BFS 3
+```
+
+`build` turns a LeetCode-style level-order list into a tree, with `NONE` marking a missing child, so each test case is one line. The output confirms the table in [Understanding the Problem](#understanding-the-problem), and that the duplicate values in the last tree do not matter.
+
+## Common Mistakes
+
+**1. Returning 1 for a null node in the node-count version.** The empty tree has depth 0. Returning 1 makes every leaf 2 and every answer one too large. (In the edge-count version the base case is −1, not 0.)
+
+**2. Forgetting to add 1.**
+
+```cpp
+return max(leftDepth, rightDepth);   // wrong: always returns 0
+```
+
+Every value starts as 0 at the base case and nothing ever increases it.
+
+**3. Using `min()` instead of `max()`.** `1 + min(left, right)` measures the shortest path to an **empty child**, not to a leaf. For a node with only a left child, `min` takes the empty right side and returns 1, ignoring the real subtree. Even the correct *minimum depth* problem (LeetCode 111) must handle this case specially: a node with one child is not a leaf.
+
+**4. Mixing node-count depth with edge-count height.** Decide on one convention before you write the base case. Node count: base 0, leaf 1. Edge count: base −1, leaf 0. A common bug is an edge-count base case with a node-count expected answer, giving results that are one too small.
+
+**5. BFS without tracking levels.** Incrementing `depth` once per popped node counts **nodes**, not levels. Read `q.size()` into `levelSize` **before** the inner loop and increment `depth` once per level. Calling `q.size()` inside the loop condition is also wrong: the size changes as children are pushed.
+
+**6. Updating the answer incorrectly in iterative DFS.** Overwriting `best = depth` instead of `best = max(best, depth)` returns the depth of the **last** node popped, not the deepest one. Pushing children with the same `depth` (instead of `depth + 1`) makes every answer 1.
+
+**7. Forgetting the empty tree.** In the iterative versions, pushing a `nullptr` root and then reading `node->left` crashes. Check `root == nullptr` first and return 0. The recursive version handles it automatically through the base case.
+
+## Practice Problems
+
+| Problem | What it practises |
+| --- | --- |
+| [Maximum Depth of Binary Tree (LeetCode 104)](https://leetcode.com/problems/maximum-depth-of-binary-tree/) | This exact problem: solve it all three ways |
+| [Minimum Depth of Binary Tree (LeetCode 111)](https://leetcode.com/problems/minimum-depth-of-binary-tree/) | Why `min` needs care: a node with one child is not a leaf. BFS can stop at the first leaf |
+| [Balanced Binary Tree (LeetCode 110)](https://leetcode.com/problems/balanced-binary-tree/) | Compute heights bottom-up and compare left and right at every node in one $O(n)$ pass |
+| [Diameter of Binary Tree (LeetCode 543)](https://leetcode.com/problems/diameter-of-binary-tree/) | Same recursion as height, plus a global best of `left + right` at each node |
+| [Maximum Width of Binary Tree (LeetCode 662)](https://leetcode.com/problems/maximum-width-of-binary-tree/) | Width instead of height: BFS levels with position indices |
+| [Binary Tree Level Order Traversal (LeetCode 102)](https://leetcode.com/problems/binary-tree-level-order-traversal/) | The `levelSize` pattern from the BFS solution |
+| [Maximum Depth of N-ary Tree (LeetCode 559)](https://leetcode.com/problems/maximum-depth-of-n-ary-tree/) | The same recursion with any number of children: 1 + the max over all children |
+
+## Frequently Asked Questions
+
+### What is the maximum depth of a binary tree?
+
+The maximum depth of a binary tree is the number of nodes on the longest path from the root down to a leaf. For a tree whose longest path is `1 → 2 → 4 → 5`, the maximum depth is 4. It equals the tree's height in edges plus one.
+
+### Is height the same as depth?
+
+Not for a single node: depth is measured from the root down to the node, height from the node down to its deepest leaf. For the **whole tree**, "maximum depth" and "height" describe the same longest path. The only difference is whether you count nodes (maximum depth, usually) or edges (height, usually).
+
+### What is the maximum depth of an empty tree?
+
+0 when counting nodes. The height of an empty tree in the edge convention is −1.
+
+### What is the maximum depth of a single-node tree?
+
+1 when counting nodes. Its height in edges is 0.
+
+### Why does the recursive solution return 1 + max(left, right)?
+
+The longest path from a node consists of the node itself (the `1`) followed by the longest path in one of its subtrees. The longer of the two subtree paths is `max(left, right)`. The base case `maxDepth(nullptr) = 0` makes a leaf come out as `1 + max(0, 0) = 1`.
+
+### What is the time complexity of finding maximum depth?
+
+$O(n)$ for all three methods, where $n$ is the number of nodes, because each node is visited exactly once. Extra space is $O(h)$ for recursive and iterative DFS and $O(w)$ for BFS, where $h$ is the height and $w$ the maximum width.
+
+### Can we find the maximum depth using BFS?
+
+Yes. Level order traversal processes the tree one level at a time; the maximum depth is the number of levels. Read the queue size at the start of each level, pop that many nodes, then increase the depth counter.
+
+### Which approach is better: DFS or BFS?
+
+For maximum depth, recursive DFS is the usual answer: shortest code and $O(h)$ memory. Use iterative DFS when the tree may be extremely deep. BFS is natural when you also need per-level information, and it is the better choice for **minimum** depth, because it can stop at the first leaf it finds.
+
+### Can a binary tree have different heights depending on the longest path?
+
+No. A tree has many root-to-leaf paths of different lengths, but its height is defined as the length of the **longest** one, so it has exactly one height. Different leaves have different depths; the height is the largest of them.
+
+### What happens if the binary tree is skewed?
+
+A skewed tree is a chain, so its height is $n - 1$ and its maximum depth is $n$. Time stays $O(n)$, but recursive and iterative DFS need $O(n)$ space, and recursion on a very long chain (around a million nodes on a typical 8 MB stack) can crash with a stack overflow. BFS needs only $O(1)$ queue space on a chain.
+
+## Conclusion and Next Steps
+
+The whole problem rests on one recursive relationship:
+
+```text
+maxDepth(nullptr) = 0
+maxDepth(node)    = 1 + max(maxDepth(node->left), maxDepth(node->right))
+```
+
+It works because the longest path from a node is that node plus the longest path from one of its children, and an empty tree contributes nothing. The recursion goes down to the empty children and builds the answer on the way back up, in postorder.
+
+The same answer comes from two other directions:
+
+- **Iterative DFS** carries each node's depth **down** in a stack of `(node, depth)` pairs and keeps the maximum.
+- **BFS** counts **levels** with a queue, using `levelSize` to separate them.
+
+All three run in $O(n)$ time; recursive and iterative DFS use $O(h)$ space, BFS uses $O(w)$.
+
+Keep the conventions straight: **maximum depth in nodes = height in edges + 1**, the empty tree has depth 0 and height −1.
+
+Where to go next:
+
+1. **Minimum Depth of Binary Tree** ([LeetCode 111](https://leetcode.com/problems/minimum-depth-of-binary-tree/)): the same recursion with a twist for one-child nodes.
+2. **Diameter of Binary Tree**: height plus a global best, worked through in [Tree Interview Questions](/posts/tree-interview-questions/#18-find-the-diameter-of-a-binary-tree).
+3. **Balanced Binary Tree**: compare subtree heights at every node, also in [Tree Interview Questions](/posts/tree-interview-questions/#19-check-whether-a-binary-tree-is-balanced).
+4. **Tree traversal algorithms**: inorder, preorder, postorder and level order in [Trees, Binary Trees & Traversals](/posts/tree-binary-tree-traversals/), and the general graph versions in [DFS vs BFS](/posts/dfs-vs-bfs/).
+5. See why height decides the speed of a [Binary Search Tree (BST)](/posts/binary-search-tree-bst/).
+
+The whole series is on the [Trees & Graphs topic hub](/topics/trees-graphs/).

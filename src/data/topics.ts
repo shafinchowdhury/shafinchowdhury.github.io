@@ -794,12 +794,24 @@ export const TOPIC_HUBS: Record<string, TopicHub> = {
         postSlug: "binary-heap",
         level: "Beginner to Intermediate",
       },
+      {
+        step: 11,
+        title: "Maximum Depth (Height) of a Binary Tree",
+        description:
+          "Depth vs height, the 1 + max(left, right) recursion traced call by call, iterative DFS and BFS, with interactive visualizers.",
+        postSlug: "maximum-depth-of-binary-tree",
+        level: "Beginner",
+      },
     ],
     groups: [
       {
         name: "1. Trees & Binary Search Trees",
         description: "Core concepts and C++ implementations.",
-        postSlugs: ["tree-binary-tree-traversals", "binary-search-tree-bst"],
+        postSlugs: [
+          "tree-binary-tree-traversals",
+          "binary-search-tree-bst",
+          "maximum-depth-of-binary-tree",
+        ],
       },
       {
         name: "2. Interview Preparation",
