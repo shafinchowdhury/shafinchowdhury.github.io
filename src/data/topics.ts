@@ -712,7 +712,7 @@ export const TOPIC_HUBS: Record<string, TopicHub> = {
     description:
       "Binary trees, binary search trees, binary heaps, DFS and BFS in C++: concepts, interactive visualizers, interview questions and university exam preparation.",
     intro:
-      "Trees and graphs are where data structures stop being linear. This series starts with tree vocabulary and the four traversals, adds the binary search tree's ordering rule, drills the interview and university exam questions built on both, moves to depth-first and breadth-first search on general graphs, and ends with heaps: the heap data structure and its usual implementation, the binary heap, the complete-tree structure behind priority queues, heap sort and Dijkstra's algorithm. Every article uses the same example structures, tested C++ code and step-by-step diagrams.",
+      "Trees and graphs are where data structures stop being linear. This series starts with tree vocabulary and the four traversals, adds the binary search tree's ordering rule, drills the interview and university exam questions built on both, moves to depth-first and breadth-first search on general graphs, covers heaps and the binary heap, the complete-tree structure behind priority queues and heap sort, and ends with graph interview and exam questions, from connected components to Dijkstra's algorithm and minimum spanning trees. Every article uses the same example structures, tested C++ code and step-by-step diagrams.",
     learningPath: [
       {
         step: 1,
@@ -802,6 +802,22 @@ export const TOPIC_HUBS: Record<string, TopicHub> = {
         postSlug: "maximum-depth-of-binary-tree",
         level: "Beginner",
       },
+      {
+        step: 12,
+        title: "Graph Interview Questions",
+        description:
+          "26 problems in C++: BFS, DFS, cycles, topological sort, Dijkstra, Bellman-Ford, MST, DSU, bridges and SCCs, with interactive visualizers.",
+        postSlug: "graph-interview-questions",
+        level: "Intermediate",
+      },
+      {
+        step: 13,
+        title: "Graph Questions for University Exams",
+        description:
+          "Written answers, dry runs, 12 C++ lab programs and 30 viva questions on graph theory, traversal, Dijkstra and spanning trees.",
+        postSlug: "graph-questions-university-exams",
+        level: "Beginner to Intermediate",
+      },
     ],
     groups: [
       {
@@ -817,7 +833,11 @@ export const TOPIC_HUBS: Record<string, TopicHub> = {
         name: "2. Interview Preparation",
         description:
           "The most common coding interview questions with tested C++.",
-        postSlugs: ["tree-interview-questions", "bst-interview-questions"],
+        postSlugs: [
+          "tree-interview-questions",
+          "bst-interview-questions",
+          "graph-interview-questions",
+        ],
       },
       {
         name: "3. University Exam Preparation (Bangladesh)",
@@ -825,6 +845,7 @@ export const TOPIC_HUBS: Record<string, TopicHub> = {
         postSlugs: [
           "tree-questions-university-exams-bangladesh",
           "bst-questions-university-exams-bangladesh",
+          "graph-questions-university-exams",
         ],
       },
       {

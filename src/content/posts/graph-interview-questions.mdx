@@ -1,0 +1,2838 @@
+---
+title: "Graph Interview Questions in C++: 26 Problems With Step-by-Step Solutions"
+seoTitle: "Graph Interview Questions in C++: 26 Problems Solved"
+keyword: "graph interview questions"
+author: "Shafin Chowdhury"
+pubDatetime: 2026-12-25T10:00:00+06:00
+featured: false
+draft: false
+tags:
+  - cpp
+  - data-structures
+  - graphs
+  - algorithms
+  - interview
+description: "26 graph interview questions with tested C++ solutions: BFS, DFS, cycle detection, topological sort, Dijkstra, MST, bridges and SCC, with visualizers."
+related:
+  - graph-questions-university-exams
+  - dfs-vs-bfs
+  - what-is-dfs-and-bfs
+  - heap-data-structure
+---
+
+import Diagram from "@/components/Diagram.astro";
+import GraphLab from "@/components/GraphLab.astro";
+import {
+  GRAPH_A,
+  GRAPH_CYCLE,
+  GRAPH_DAG,
+  GRAPH_WEIGHTED,
+} from "@/utils/graphExamples";
+
+Most **graph interview questions** reduce to four decisions: what the vertices are, what the edges are, whether the edges have direction or weight, and which algorithm fits. Use **BFS** for the fewest edges, **DFS** for reachability, components and cycles, **topological sort** for dependencies, **Dijkstra** for non-negative weights, and **DSU (Disjoint Set Union)** for merging groups.
+
+This guide solves 26 graph problems in C++, from counting edges to strongly connected components. Each one has a sample, the reasoning, a walkthrough, a complete program, its complexity and the mistakes interviewers look for. You can step through the main algorithms in the interactive visualizers and run them on your own graph.
+
+> **Tree & Graph series, step 12 of 13.** You should be able to trace a traversal by hand first: read [What Are DFS and BFS?](/posts/what-is-dfs-and-bfs/) and [DFS vs BFS](/posts/dfs-vs-bfs/). Next: [Graph Questions for University Exams](/posts/graph-questions-university-exams/). All parts: [Trees & Graphs](/topics/trees-graphs/).
+
+---
+
+## Table of contents
+
+## How to Use These Graph Interview Questions
+
+You need C++ vectors, a [queue](/posts/understanding-queue-in-cpp/), a [stack](/posts/understanding-stack-in-cpp/) and basic recursion. Problems 19 and 24 also use a [priority queue](/posts/heap-data-structure/).
+
+| Level | Problems | What they test |
+| --- | --- | --- |
+| Beginner | 1 to 9 | Reading a graph, BFS, DFS, components, unweighted paths |
+| Intermediate | 10 to 17 | Cycles, colouring, grids, dependencies |
+| Advanced | 18 to 26 | Weighted paths, spanning trees, DSU, connectivity |
+
+**Pick the algorithm from the wording of the question:**
+
+| The question says | Use | Problem |
+| --- | --- | --- |
+| "Can you get from A to B?" | DFS or BFS | 6 |
+| "Fewest moves / edges / steps" | BFS | 9, 15, 18 |
+| "How many groups?" | DFS, BFS or DSU | 8, 14, 22 |
+| "Is there a loop?" | DFS with a parent or colours | 11, 12 |
+| "Order tasks with prerequisites" | Topological sort | 16, 17 |
+| "Cheapest route", weights ≥ 0 | Dijkstra | 19 |
+| "Cheapest route", negative weights | Bellman-Ford | 20 |
+| "Distance between every pair" | Floyd-Warshall | 21 |
+| "Connect everything at minimum cost" | Kruskal or Prim | 23, 24 |
+| "Which link is critical?" | Bridges | 25 |
+
+**Input convention.** Vertices are **zero-based**: a graph with $V$ vertices uses 0 to $V - 1$. Unless a problem says otherwise, the first line holds `V E` and the next $E$ lines each hold one edge `u v` (or `u v w` with a weight). If your input is numbered from 1, subtract 1 from each vertex after reading it.
+
+I compiled every program with `-std=c++17 -Wall -Wextra -Werror`, ran it under AddressSanitizer and compared its output with the sample shown.
+
+## Graph Concepts You Must Know
+
+A **graph** is a set of $V$ **vertices** joined by $E$ **edges**. These properties decide which algorithm is valid:
+
+| Property | Meaning | Why it matters |
+| --- | --- | --- |
+| Undirected / directed | An edge works both ways / one way only | Store the edge twice / once; cycle detection differs |
+| Unweighted / weighted | All edges cost the same / each has a cost | BFS / Dijkstra for shortest paths |
+| Connected / disconnected | Every vertex is reachable from every other / some are not | One traversal is enough / you need an outer loop |
+| Cyclic / acyclic | Contains a loop / has none | Topological order exists only for a directed acyclic graph (DAG) |
+| In-degree / out-degree | Edges entering / leaving a vertex | Kahn's algorithm starts at in-degree 0 |
+
+<Diagram
+  src="graph-interview-questions/graph-types"
+  alt="Four graphs on vertices 0 to 3. An undirected square that contains a cycle, a directed version with arrows 0 to 1, 0 to 2, 1 to 3 and 2 to 3 that is a DAG, a weighted square with weights 5, 2, 1 and 7, and a disconnected graph with only the edges 0–1 and 2–3."
+/>
+
+Most problems up to number 11 use the same undirected graph, **Graph A**. It is disconnected on purpose, because forgetting the other components is a common interview bug.
+
+<Diagram
+  src="graph-interview-questions/example-graph"
+  alt="Graph A: undirected edges 0–1, 0–2, 1–3, 2–3, 2–4, 3–5 and 4–5 form one component, 6–7 forms a second component, and vertex 8 is isolated."
+/>
+
+### Adjacency list or adjacency matrix?
+
+An **adjacency list** stores the neighbours of each vertex in `vector<vector<int>>`. An **adjacency matrix** is a $V \times V$ table where cell `[u][v]` says whether the edge exists.
+
+<Diagram
+  src="graph-interview-questions/adjacency-list-vs-matrix"
+  alt="Graph A stored two ways. The adjacency list has nine rows and 16 entries in total. The adjacency matrix has 81 cells, of which 16 hold a 1, placed symmetrically around the diagonal."
+/>
+
+| Operation | Adjacency list | Adjacency matrix |
+| --- | --- | --- |
+| Memory | $O(V + E)$ | $O(V^2)$ |
+| Is there an edge `u–v`? | $O(\deg(u))$ | $O(1)$ |
+| List the neighbours of `u` | $O(\deg(u))$ | $O(V)$ |
+| BFS or DFS | $O(V + E)$ | $O(V^2)$ |
+
+Choose the list by default. Choose the matrix when the graph is dense, when $V$ is small (Floyd-Warshall), or when you check single edges all the time. A third form, the plain **edge list**, suits Bellman-Ford and Kruskal, which loop over edges and never ask for neighbours.
+
+---
+
+## Beginner Graph Problems
+
+### 1. Count the vertices and edges
+
+**Problem.** You receive the adjacency list of a simple undirected graph. Print the number of vertices and edges. The first line holds $V$; line $i$ after it holds a count $k$ followed by the $k$ neighbours of vertex $i$.
+
+**Example input:**
+
+```text input
+9
+2 1 2
+2 0 3
+3 0 3 4
+3 1 2 5
+2 2 5
+2 3 4
+1 7
+1 6
+0
+```
+
+**Example output:**
+
+```text output
+Vertices: 9
+Edges: 8
+```
+
+**Explanation.** Graph A has 9 rows, so 9 vertices. The rows hold 16 neighbours in total, and 16 / 2 = 8 edges.
+
+**Intuition.** An undirected edge `u–v` appears in the row of `u` and again in the row of `v`. Adding all row sizes therefore counts each edge twice. This is the **handshaking lemma**: the sum of all degrees equals $2E$.
+
+**Walkthrough.** Row sizes: 2 + 2 + 3 + 3 + 2 + 2 + 1 + 1 + 0 = 16. Half of that is 8.
+
+**Algorithm.**
+
+```text
+total = 0
+for each vertex u: total += size(adj[u])
+edges = total / 2        // directed graph: edges = total
+```
+
+```cpp
+#include <iostream>
+#include <vector>
+using namespace std;
+
+int countEdges(const vector<vector<int>>& adj) {
+    size_t total = 0;
+    for (const auto& neighbours : adj) {
+        total += neighbours.size();
+    }
+    return static_cast<int>(total / 2); // undirected: each edge is stored twice
+}
+
+int main() {
+    int v;
+    cin >> v;
+    vector<vector<int>> adj(v);
+    for (auto& neighbours : adj) {
+        int k;
+        cin >> k;
+        neighbours.resize(k);
+        for (int& x : neighbours) {
+            cin >> x;
+        }
+    }
+    cout << "Vertices: " << adj.size() << '\n';
+    cout << "Edges: " << countEdges(adj) << '\n';
+}
+```
+
+**Complexity.** Time $O(V)$ after reading, because `size()` is $O(1)$. Extra space $O(1)$.
+
+**Common mistakes.** Dividing by 2 for a directed graph, where each edge is stored once. Self-loops also break the formula if your input stores them once.
+
+### 2. Find the degree of each vertex
+
+**Problem.** Read a graph and print the degree of every vertex. For a directed graph, print the in-degree and out-degree. The first line holds the word `undirected` or `directed`.
+
+**Example input:**
+
+```text input
+directed
+6 7
+0 1
+0 2
+1 3
+2 3
+2 4
+4 5
+5 2
+```
+
+**Example output:**
+
+```text output
+0: in 0, out 2
+1: in 1, out 1
+2: in 2, out 2
+3: in 2, out 0
+4: in 1, out 1
+5: in 1, out 1
+```
+
+**Explanation.** Vertex 2 receives arrows from 0 and 5 (in-degree 2) and sends arrows to 3 and 4 (out-degree 2).
+
+**Intuition.** You do not need an adjacency list. Each edge changes two counters, so read the edges and update them as they arrive.
+
+**Walkthrough.** The edge `0 1` gives out[0] = 1 and in[1] = 1. The edge `0 2` gives out[0] = 2 and in[2] = 1. After seven edges both columns add up to 7, which equals $E$.
+
+**Algorithm.**
+
+```text
+for each edge (u, v):
+    directed:   out[u]++, in[v]++
+    undirected: deg[u]++, deg[v]++
+```
+
+```cpp
+#include <iostream>
+#include <string>
+#include <vector>
+using namespace std;
+
+int main() {
+    string type;
+    int v, e;
+    cin >> type >> v >> e;
+    bool directed = (type == "directed");
+
+    vector<int> in(v, 0), out(v, 0);
+    for (int i = 0; i < e; ++i) {
+        int a, b;
+        cin >> a >> b;
+        ++out[a];
+        ++in[b];
+    }
+    for (int u = 0; u < v; ++u) {
+        if (directed) {
+            cout << u << ": in " << in[u] << ", out " << out[u] << '\n';
+        } else {
+            cout << u << ": degree " << in[u] + out[u] << '\n'; // both ends count
+        }
+    }
+}
+```
+
+**Complexity.** Time $O(V + E)$, space $O(V)$.
+
+**Common mistakes.** Reporting one "degree" for a directed graph when the interviewer wants in-degree. "Find the town judge" (LeetCode 997) is this problem: the judge has in-degree $V - 1$ and out-degree 0.
+
+### 3. Check whether an edge exists and list neighbours
+
+**Problem.** Read an undirected graph and $Q$ queries. The query `edge u v` prints `yes` or `no`. The query `near u` prints the neighbours of `u`.
+
+**Example input:**
+
+```text input
+9 8
+0 1
+0 2
+1 3
+2 3
+2 4
+3 5
+4 5
+6 7
+4
+edge 2 4
+edge 1 2
+near 3
+near 8
+```
+
+**Example output:**
+
+```text output
+yes
+no
+1 2 5
+none
+```
+
+**Explanation.** The edge 2–4 exists. Vertices 1 and 2 have no direct edge even though a path joins them. Vertex 8 is isolated.
+
+**Intuition.** Each representation answers one of the two queries fast. The matrix answers `edge` in $O(1)$. The list answers `near` in $O(\deg(u))$. If a problem asks both kinds of query many times and $V$ is small, keep both.
+
+**Walkthrough.** `edge 2 4` reads cell `[2][4]`, which holds `true`. `near 3` prints row 3 of the list: 1, 2, 5.
+
+**Algorithm.**
+
+```text
+edge u v: return matrix[u][v]
+near u:   print every x in adj[u]
+```
+
+```cpp
+#include <iostream>
+#include <string>
+#include <vector>
+using namespace std;
+
+int main() {
+    int v, e;
+    cin >> v >> e;
+    vector<vector<bool>> matrix(v, vector<bool>(v, false));
+    vector<vector<int>> adj(v);
+    for (int i = 0; i < e; ++i) {
+        int a, b;
+        cin >> a >> b;
+        matrix[a][b] = matrix[b][a] = true; // undirected: fill both cells
+        adj[a].push_back(b);
+        adj[b].push_back(a);
+    }
+
+    int q;
+    cin >> q;
+    while (q--) {
+        string kind;
+        int u;
+        cin >> kind >> u;
+        if (kind == "edge") {
+            int w;
+            cin >> w;
+            cout << (matrix[u][w] ? "yes" : "no") << '\n';
+        } else {
+            if (adj[u].empty()) {
+                cout << "none";
+            }
+            for (int x : adj[u]) {
+                cout << x << ' ';
+            }
+            cout << '\n';
+        }
+    }
+}
+```
+
+**Complexity.** Building takes $O(V^2 + E)$ time and space because of the matrix. Each `edge` query is $O(1)$ and each `near` query is $O(\deg(u))$.
+
+**Common mistakes.** Building a matrix for $V = 10^5$: that needs $10^{10}$ cells. For large sparse graphs use `vector<unordered_set<int>>`, which gives average $O(1)$ edge checks in $O(V + E)$ memory.
+
+### 4. BFS traversal of a disconnected graph
+
+**Problem.** Print the BFS (breadth-first search) order of every component. Start a new line for each component and always start from the smallest unvisited vertex.
+
+**Example input:**
+
+```text input
+9 8
+0 1
+0 2
+1 3
+2 3
+2 4
+3 5
+4 5
+6 7
+```
+
+**Example output:**
+
+```text output
+0 1 2 3 4 5
+6 7
+8
+```
+
+**Explanation.** BFS from 0 reaches six vertices. Vertices 6, 7 and 8 need two more starts.
+
+**Intuition.** A queue is first in, first out, so BFS processes vertices in the order it discovers them. Vertices one edge away enter before vertices two edges away. The outer loop over all vertices covers the components that the first start cannot reach. For a slower introduction see the [BFS section of the beginner's guide](/posts/what-is-dfs-and-bfs/#what-is-bfs-breadth-first-search).
+
+**Walkthrough.**
+
+| Dequeue | New neighbours | Queue after |
+| --- | --- | --- |
+| 0 | 1, 2 | 1, 2 |
+| 1 | 3 | 2, 3 |
+| 2 | 4 (3 is marked) | 3, 4 |
+| 3 | 5 | 4, 5 |
+| 4 | none | 5 |
+| 5 | none | empty |
+
+**Algorithm.**
+
+```text
+for each vertex s:
+    if s is unvisited: mark s, enqueue s
+    while queue is not empty:
+        u = dequeue, print u
+        for each unvisited neighbour v: mark v, enqueue v
+```
+
+```cpp
+#include <iostream>
+#include <queue>
+#include <vector>
+using namespace std;
+
+void bfs(int start, const vector<vector<int>>& adj, vector<bool>& visited) {
+    queue<int> q;
+    visited[start] = true; // mark when enqueued, so no vertex enters twice
+    q.push(start);
+    while (!q.empty()) {
+        int u = q.front();
+        q.pop();
+        cout << u << ' ';
+        for (int v : adj[u]) {
+            if (!visited[v]) {
+                visited[v] = true;
+                q.push(v);
+            }
+        }
+    }
+    cout << '\n';
+}
+
+int main() {
+    int v, e;
+    cin >> v >> e;
+    vector<vector<int>> adj(v);
+    for (int i = 0; i < e; ++i) {
+        int a, b;
+        cin >> a >> b;
+        adj[a].push_back(b);
+        adj[b].push_back(a);
+    }
+    vector<bool> visited(v, false);
+    for (int s = 0; s < v; ++s) { // covers disconnected graphs
+        if (!visited[s]) {
+            bfs(s, adj, visited);
+        }
+    }
+}
+```
+
+Step through BFS and DFS on Graph A. The thick green edges form the traversal tree, and the label above each vertex shows its BFS distance or DFS visit number.
+
+<GraphLab
+  {...GRAPH_A}
+  algos={["bfs", "dfs"]}
+  caption="BFS and DFS from vertex 0 on Graph A. Vertices 6, 7 and 8 stay unvisited because no edge leads to them."
+/>
+
+**Complexity.** Time $O(V + E)$: each vertex enters the queue once and each neighbour list is scanned once. Space $O(V)$.
+
+**Common mistakes.** Marking a vertex when you dequeue it. Vertex 3 would then enter the queue twice, once from 1 and once from 2.
+
+### 5. DFS traversal with finish order
+
+**Problem.** Run DFS (depth-first search) over the whole graph. Print the order in which vertices are discovered and the order in which they finish.
+
+**Example input:**
+
+```text input
+9 8
+0 1
+0 2
+1 3
+2 3
+2 4
+3 5
+4 5
+6 7
+```
+
+**Example output:**
+
+```text output
+Discovered: 0 1 3 2 4 5 6 7 8
+Finished: 5 4 2 3 1 0 7 6 8
+```
+
+**Explanation.** A vertex is **discovered** when DFS first visits it and **finished** when all its neighbours have been handled.
+
+**Intuition.** DFS follows one path until it gets stuck, then backs up. The recursion call stack remembers where to return. A vertex finishes after everything discovered below it, and that fact powers topological sort and strongly connected components (problem 26).
+
+**Walkthrough.** DFS goes 0 → 1 → 3. At 3 the smallest unvisited neighbour is 2, so it goes to 2, then 4, then 5. Vertex 5 has nothing left and finishes first. The calls then return in the order 4, 2, 3, 1, 0.
+
+**Algorithm.**
+
+```text
+DFS(u):
+    mark u, append u to discovered
+    for each unvisited neighbour v: DFS(v)
+    append u to finished
+```
+
+```cpp
+#include <iostream>
+#include <vector>
+using namespace std;
+
+void dfs(int u, const vector<vector<int>>& adj, vector<bool>& visited,
+         vector<int>& discovered, vector<int>& finished) {
+    visited[u] = true;
+    discovered.push_back(u);
+    for (int v : adj[u]) {
+        if (!visited[v]) {
+            dfs(v, adj, visited, discovered, finished);
+        }
+    }
+    finished.push_back(u); // every neighbour is handled
+}
+
+void print(const char* label, const vector<int>& order) {
+    cout << label;
+    for (int x : order) {
+        cout << ' ' << x;
+    }
+    cout << '\n';
+}
+
+int main() {
+    int v, e;
+    cin >> v >> e;
+    vector<vector<int>> adj(v);
+    for (int i = 0; i < e; ++i) {
+        int a, b;
+        cin >> a >> b;
+        adj[a].push_back(b);
+        adj[b].push_back(a);
+    }
+    vector<bool> visited(v, false);
+    vector<int> discovered, finished;
+    for (int s = 0; s < v; ++s) {
+        if (!visited[s]) {
+            dfs(s, adj, visited, discovered, finished);
+        }
+    }
+    print("Discovered:", discovered);
+    print("Finished:", finished);
+}
+```
+
+**Complexity.** Time $O(V + E)$. Space $O(V)$ for `visited` and the call stack.
+
+**Common mistakes.** Ignoring recursion depth. A path-shaped graph with $10^6$ vertices needs $10^6$ nested calls and can overflow the stack. Offer the [explicit-stack version](/posts/dfs-vs-bfs/#dfs-using-an-explicit-stack).
+
+### 6. Check whether a path exists between two vertices
+
+**Problem.** Read an undirected graph and two vertices `s` and `t`. Print `true` if a path joins them, otherwise `false`.
+
+**Example input:**
+
+```text input
+9 8
+0 1
+0 2
+1 3
+2 3
+2 4
+3 5
+4 5
+6 7
+0 7
+```
+
+**Example output:**
+
+```text output
+false
+```
+
+**Explanation.** Vertices 0 and 7 lie in different components.
+
+**Intuition.** A traversal from `s` visits exactly the vertices reachable from `s`. Run it and stop as soon as you meet `t`. DFS and BFS are both correct because the question asks whether, not how far.
+
+**Walkthrough.** From 0 the search visits 1, 3, 2, 4 and 5. None equals 7, every call returns `false`, and so does the program. For the pair `0 5` it would stop at 5 with `true`.
+
+**Algorithm.**
+
+```text
+REACH(u):
+    if u == t: return true
+    mark u
+    for each unvisited neighbour v:
+        if REACH(v): return true
+    return false
+```
+
+```cpp
+#include <iostream>
+#include <vector>
+using namespace std;
+
+bool reach(int u, int target, const vector<vector<int>>& adj, vector<bool>& visited) {
+    if (u == target) {
+        return true;
+    }
+    visited[u] = true;
+    for (int v : adj[u]) {
+        if (!visited[v] && reach(v, target, adj, visited)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+int main() {
+    int v, e;
+    cin >> v >> e;
+    vector<vector<int>> adj(v);
+    for (int i = 0; i < e; ++i) {
+        int a, b;
+        cin >> a >> b;
+        adj[a].push_back(b);
+        adj[b].push_back(a);
+    }
+    int s, t;
+    cin >> s >> t;
+    vector<bool> visited(v, false);
+    cout << boolalpha << reach(s, t, adj, visited) << '\n';
+}
+```
+
+**Complexity.** Time $O(V + E)$ worst case, space $O(V)$. For many queries on a graph that does not change, label components once and compare labels in $O(1)$ per query.
+
+**Common mistakes.** Un-marking vertices on the way back. That turns a linear search into an exponential one that tries every path.
+
+### 7. Count reachable vertices in a directed graph
+
+**Problem.** Read a directed graph and a source `s`. Print how many vertices you can reach from `s`, counting `s` itself, and list them in increasing order.
+
+**Example input:**
+
+```text input
+6 7
+0 1
+0 2
+1 3
+2 3
+2 4
+4 5
+5 2
+2
+```
+
+**Example output:**
+
+```text output
+4 vertices: 2 3 4 5
+```
+
+**Explanation.** From 2 you can follow arrows to 3, 4 and 5. No arrow leads back to 0 or 1.
+
+**Intuition.** Reachability is not symmetric in a directed graph. Vertex 0 reaches 2, but 2 does not reach 0. Store each edge once, in the direction of the arrow, and count the marked vertices after one traversal.
+
+**Walkthrough.** Queue: [2]. Dequeue 2 and add 3, 4. Dequeue 3, which has no outgoing edges. Dequeue 4 and add 5. Dequeue 5; its neighbour 2 is marked. Four vertices are marked.
+
+**Algorithm.**
+
+```text
+BFS from s along outgoing edges
+answer = number of visited vertices
+```
+
+```cpp
+#include <algorithm>
+#include <iostream>
+#include <queue>
+#include <vector>
+using namespace std;
+
+vector<bool> reachableFrom(int s, const vector<vector<int>>& adj) {
+    vector<bool> visited(adj.size(), false);
+    queue<int> q;
+    visited[s] = true;
+    q.push(s);
+    while (!q.empty()) {
+        int u = q.front();
+        q.pop();
+        for (int v : adj[u]) {
+            if (!visited[v]) {
+                visited[v] = true;
+                q.push(v);
+            }
+        }
+    }
+    return visited;
+}
+
+int main() {
+    int v, e;
+    cin >> v >> e;
+    vector<vector<int>> adj(v);
+    for (int i = 0; i < e; ++i) {
+        int a, b;
+        cin >> a >> b;
+        adj[a].push_back(b); // directed: one direction only
+    }
+    int s;
+    cin >> s;
+    vector<bool> visited = reachableFrom(s, adj);
+    cout << count(visited.begin(), visited.end(), true) << " vertices:";
+    for (int u = 0; u < v; ++u) {
+        if (visited[u]) {
+            cout << ' ' << u;
+        }
+    }
+    cout << '\n';
+}
+```
+
+**Complexity.** Time $O(V + E)$, space $O(V)$.
+
+**Common mistakes.** Adding the reverse edge out of habit. "Keys and Rooms" (LeetCode 841) is this problem in disguise: a room is a vertex and a key is a directed edge.
+
+### 8. Count connected components
+
+**Problem.** Print the number of connected components of an undirected graph and the vertices in each one.
+
+**Example input:**
+
+```text input
+9 8
+0 1
+0 2
+1 3
+2 3
+2 4
+3 5
+4 5
+6 7
+```
+
+**Example output:**
+
+```text output
+Components: 3
+0 1 2 3 4 5
+6 7
+8
+```
+
+**Explanation.** A **connected component** is a largest possible group of vertices that can all reach each other.
+
+**Intuition.** One traversal marks one whole component and nothing outside it. So the number of times you have to start a traversal equals the number of components.
+
+<Diagram
+  src="graph-interview-questions/connected-components"
+  alt="Graph A with its three components in different colours: vertices 0 to 5 in green, 6 and 7 in blue, and the isolated vertex 8 in yellow."
+/>
+
+**Walkthrough.** Vertex 0 is unvisited, so component 1 starts and DFS marks 0 to 5. The loop skips 1 to 5. Vertex 6 starts component 2 and marks 7. Vertex 8 starts component 3 on its own.
+
+**Algorithm.**
+
+```text
+components = 0
+for each vertex u:
+    if u is unvisited:
+        components++
+        DFS(u), labelling every vertex it visits
+```
+
+```cpp
+#include <iostream>
+#include <vector>
+using namespace std;
+
+void label(int u, int id, const vector<vector<int>>& adj, vector<int>& component) {
+    component[u] = id;
+    for (int v : adj[u]) {
+        if (component[v] == -1) {
+            label(v, id, adj, component);
+        }
+    }
+}
+
+int main() {
+    int v, e;
+    cin >> v >> e;
+    vector<vector<int>> adj(v);
+    for (int i = 0; i < e; ++i) {
+        int a, b;
+        cin >> a >> b;
+        adj[a].push_back(b);
+        adj[b].push_back(a);
+    }
+
+    vector<int> component(v, -1); // -1 also means "unvisited"
+    int components = 0;
+    for (int u = 0; u < v; ++u) {
+        if (component[u] == -1) {
+            label(u, components++, adj, component);
+        }
+    }
+
+    vector<vector<int>> groups(components);
+    for (int u = 0; u < v; ++u) {
+        groups[component[u]].push_back(u);
+    }
+    cout << "Components: " << components << '\n';
+    for (const auto& group : groups) {
+        for (int u : group) {
+            cout << u << ' ';
+        }
+        cout << '\n';
+    }
+}
+```
+
+**Complexity.** Time $O(V + E)$ across all traversals together, space $O(V)$.
+
+**Common mistakes.** Forgetting isolated vertices. If you build the vertex set from the edge list, vertex 8 disappears and you answer 2.
+
+### 9. Shortest path in an unweighted graph, with the route
+
+**Problem.** Print the fewest edges between `s` and `t` and one shortest route, or `No path`.
+
+**Example input:**
+
+```text input
+9 8
+0 1
+0 2
+1 3
+2 3
+2 4
+3 5
+4 5
+6 7
+0 5
+```
+
+**Example output:**
+
+```text output
+Distance: 3
+Path: 0 1 3 5
+```
+
+**Explanation.** The routes 0–1–3–5, 0–2–3–5 and 0–2–4–5 all use three edges. BFS returns the first one it finds.
+
+**Intuition.** BFS discovers all vertices at distance $d$ before any vertex at distance $d + 1$. The first time you see a vertex, you have the fewest edges to it. Save the vertex you came from as its **parent**, then walk the parents back from `t` and reverse the list.
+
+<Diagram
+  src="graph-interview-questions/bfs-shortest-path"
+  alt="Graph A with BFS distances from vertex 0: vertex 0 is 0, vertices 1 and 2 are 1, vertices 3 and 4 are 2, and vertex 5 is 3. The path 0, 1, 3, 5 is highlighted. Vertices 6, 7 and 8 are unreached."
+/>
+
+**Walkthrough.** The parents become parent[1] = 0, parent[2] = 0, parent[3] = 1, parent[4] = 2 and parent[5] = 3. From 5 you read 5 ← 3 ← 1 ← 0. Reversed, that is 0 1 3 5.
+
+<GraphLab
+  {...GRAPH_A}
+  algos={["path"]}
+  caption="BFS shortest path from 0 to 5, followed by the walk back along parent links. Change the target to 7 to see the unreachable case."
+/>
+
+**Algorithm.**
+
+```text
+dist[s] = 0, enqueue s
+while queue is not empty:
+    u = dequeue
+    for each neighbour v with dist[v] == -1:
+        dist[v] = dist[u] + 1, parent[v] = u, enqueue v
+follow parent[] from t back to s, then reverse
+```
+
+```cpp
+#include <algorithm>
+#include <iostream>
+#include <queue>
+#include <vector>
+using namespace std;
+
+// Returns one shortest path, or an empty vector when t is unreachable.
+vector<int> shortestPath(int s, int t, const vector<vector<int>>& adj) {
+    vector<int> dist(adj.size(), -1), parent(adj.size(), -1);
+    queue<int> q;
+    dist[s] = 0;
+    q.push(s);
+    while (!q.empty() && dist[t] == -1) { // stop once t is discovered
+        int u = q.front();
+        q.pop();
+        for (int v : adj[u]) {
+            if (dist[v] == -1) {
+                dist[v] = dist[u] + 1;
+                parent[v] = u;
+                q.push(v);
+            }
+        }
+    }
+    vector<int> path;
+    if (dist[t] == -1) {
+        return path;
+    }
+    for (int v = t; v != -1; v = parent[v]) {
+        path.push_back(v);
+    }
+    reverse(path.begin(), path.end());
+    return path;
+}
+
+int main() {
+    int v, e;
+    cin >> v >> e;
+    vector<vector<int>> adj(v);
+    for (int i = 0; i < e; ++i) {
+        int a, b;
+        cin >> a >> b;
+        adj[a].push_back(b);
+        adj[b].push_back(a);
+    }
+    int s, t;
+    cin >> s >> t;
+    vector<int> path = shortestPath(s, t, adj);
+    if (path.empty()) {
+        cout << "No path\n";
+        return 0;
+    }
+    cout << "Distance: " << path.size() - 1 << "\nPath:";
+    for (int u : path) {
+        cout << ' ' << u;
+    }
+    cout << '\n';
+}
+```
+
+**Complexity.** Time $O(V + E)$, space $O(V)$.
+
+**Common mistakes.** Using DFS, which finds a path but not always a shortest one. Printing `path.size()` as the distance counts vertices, one more than the edges.
+
+---
+
+## Intermediate Graph Problems
+
+### 10. Find the vertices at distance K
+
+**Problem.** Print all vertices whose shortest distance from `s` is exactly $K$ edges, in increasing order, and how many there are.
+
+**Example input:**
+
+```text input
+9 8
+0 1
+0 2
+1 3
+2 3
+2 4
+3 5
+4 5
+6 7
+0 2
+```
+
+**Example output:**
+
+```text output
+2 vertices at distance 2: 3 4
+```
+
+**Explanation.** The last line holds `s K`. Vertices 3 and 4 are two edges from 0.
+
+**Intuition.** Before each round, the BFS queue holds exactly one level. Process `q.size()` vertices, and the queue then holds the next level. After $K$ rounds the queue is the answer, so you can stop without visiting the rest of the graph.
+
+**Walkthrough.** Level 0: [0]. Level 1: [1, 2]. Level 2: [3, 4]. Two rounds are done, so return [3, 4].
+
+**Algorithm.**
+
+```text
+level = [s], mark s
+repeat K times:
+    next = all unvisited neighbours of level, marked as they are added
+    level = next
+return level
+```
+
+```cpp
+#include <algorithm>
+#include <iostream>
+#include <vector>
+using namespace std;
+
+vector<int> atDistance(int s, int k, const vector<vector<int>>& adj) {
+    vector<bool> visited(adj.size(), false);
+    vector<int> level = {s};
+    visited[s] = true;
+    while (k-- > 0 && !level.empty()) {
+        vector<int> next;
+        for (int u : level) {
+            for (int v : adj[u]) {
+                if (!visited[v]) {
+                    visited[v] = true;
+                    next.push_back(v);
+                }
+            }
+        }
+        level = next;
+    }
+    sort(level.begin(), level.end());
+    return level;
+}
+
+int main() {
+    int v, e;
+    cin >> v >> e;
+    vector<vector<int>> adj(v);
+    for (int i = 0; i < e; ++i) {
+        int a, b;
+        cin >> a >> b;
+        adj[a].push_back(b);
+        adj[b].push_back(a);
+    }
+    int s, k;
+    cin >> s >> k;
+    vector<int> answer = atDistance(s, k, adj);
+    cout << answer.size() << " vertices at distance " << k << ':';
+    for (int u : answer) {
+        cout << ' ' << u;
+    }
+    cout << '\n';
+}
+```
+
+**Complexity.** Time $O(V + E)$ worst case, less when $K$ is small. Space $O(V)$. Sorting the answer adds $O(m \log m)$ for $m$ answers.
+
+**Common mistakes.** Running DFS with a depth counter. DFS can reach vertex 2 first through 0 → 1 → 3 → 2 and record depth 3 for a vertex that is one edge away.
+
+### 11. Detect a cycle in an undirected graph
+
+**Problem.** Print `Cycle` if the undirected simple graph contains a cycle, otherwise `No cycle`.
+
+**Example input:**
+
+```text input
+9 8
+0 1
+0 2
+1 3
+2 3
+2 4
+3 5
+4 5
+6 7
+```
+
+**Example output:**
+
+```text output
+Cycle
+```
+
+**Explanation.** 0 – 1 – 3 – 2 – 0 is a cycle.
+
+**Intuition.** In an undirected graph, the edge you arrived by always leads back to a visited vertex, your **parent**. That is not a cycle. If you see a visited neighbour that is **not** the parent, a second route to it exists, and two different routes between the same vertices form a cycle.
+
+<Diagram
+  src="graph-interview-questions/cycle-detection"
+  alt="Left: Graph A with the undirected cycle 0, 1, 3, 2 highlighted, found when vertex 2 meets visited vertex 0, which is not its parent. Right: a directed graph with the cycle 2 to 4 to 5 to 2 highlighted. Vertices 0, 2, 4 and 5 are gray and vertices 1 and 3 are black."
+/>
+
+**Walkthrough.** DFS visits 0 (no parent), 1 (parent 0), 3 (parent 1), 2 (parent 3). At 2, neighbour 0 is visited and the parent is 3. So the program reports a cycle.
+
+<GraphLab
+  {...GRAPH_A}
+  algos={["cycle"]}
+  caption="Undirected cycle detection with parent tracking. Try the edges 0-1, 0-2, 1-3 to see a graph with no cycle."
+/>
+
+**Algorithm.**
+
+```text
+CYCLE(u, parent):
+    mark u
+    for each neighbour v:
+        if v is unvisited and CYCLE(v, u): return true
+        else if v was visited and v != parent: return true
+    return false
+run it from every unvisited vertex with parent = -1
+```
+
+```cpp
+#include <iostream>
+#include <vector>
+using namespace std;
+
+bool cycleFrom(int u, int parent, const vector<vector<int>>& adj, vector<bool>& visited) {
+    visited[u] = true;
+    for (int v : adj[u]) {
+        if (!visited[v]) {
+            if (cycleFrom(v, u, adj, visited)) {
+                return true;
+            }
+        } else if (v != parent) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool hasCycle(const vector<vector<int>>& adj) {
+    vector<bool> visited(adj.size(), false);
+    for (size_t u = 0; u < adj.size(); ++u) { // the cycle may be in any component
+        if (!visited[u] && cycleFrom(static_cast<int>(u), -1, adj, visited)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+int main() {
+    int v, e;
+    cin >> v >> e;
+    vector<vector<int>> adj(v);
+    for (int i = 0; i < e; ++i) {
+        int a, b;
+        cin >> a >> b;
+        adj[a].push_back(b);
+        adj[b].push_back(a);
+    }
+    cout << (hasCycle(adj) ? "Cycle" : "No cycle") << '\n';
+}
+```
+
+**Complexity.** Time $O(V)$ for the search itself, since a graph without a cycle has fewer than $V$ edges and the search stops at the first extra one; building the list costs $O(V + E)$. Space $O(V)$.
+
+**Common mistakes.** Reporting the parent edge as a cycle, which makes a single edge look cyclic. If parallel edges are allowed, compare **edge ids** instead of parent vertices, because two edges between the same pair do form a cycle.
+
+### 12. Detect a cycle in a directed graph
+
+**Problem.** Print `Cycle` if the directed graph contains a directed cycle, otherwise `No cycle`.
+
+**Example input:**
+
+```text input
+6 7
+0 1
+0 2
+1 3
+2 3
+2 4
+4 5
+5 2
+```
+
+**Example output:**
+
+```text output
+Cycle
+```
+
+**Explanation.** 2 → 4 → 5 → 2 follows the arrows and returns to its start.
+
+**Intuition.** A visited vertex is not enough evidence here. Vertex 3 is reached from 1 and again from 2, and no cycle goes through it. What matters is whether the vertex is **on the current DFS path**. Use three colours: white (unvisited), gray (on the path), black (finished). An edge to a gray vertex is a **back edge**, and a directed cycle exists exactly when DFS finds one.
+
+**Walkthrough.** DFS visits 0, 1, 3. Vertices 3 and 1 finish and turn black. Then it visits 2: the edge 2 → 3 leads to black, so ignore it. Next come 4 and 5. The edge 5 → 2 leads to gray, so there is a cycle.
+
+<GraphLab
+  {...GRAPH_CYCLE}
+  algos={["cycle"]}
+  caption="Directed cycle detection with white, gray and black vertices. Remove 5->2 from the edge list to see the search finish without a back edge."
+/>
+
+**Algorithm.**
+
+```text
+CYCLE(u):
+    colour[u] = gray
+    for each edge u -> v:
+        if colour[v] == gray: return true
+        if colour[v] == white and CYCLE(v): return true
+    colour[u] = black
+    return false
+```
+
+```cpp
+#include <iostream>
+#include <vector>
+using namespace std;
+
+enum Colour { White, Gray, Black };
+
+bool cycleFrom(int u, const vector<vector<int>>& adj, vector<Colour>& colour) {
+    colour[u] = Gray; // on the current path
+    for (int v : adj[u]) {
+        if (colour[v] == Gray) {
+            return true; // back edge
+        }
+        if (colour[v] == White && cycleFrom(v, adj, colour)) {
+            return true;
+        }
+    }
+    colour[u] = Black; // finished, no cycle through u
+    return false;
+}
+
+int main() {
+    int v, e;
+    cin >> v >> e;
+    vector<vector<int>> adj(v);
+    for (int i = 0; i < e; ++i) {
+        int a, b;
+        cin >> a >> b;
+        adj[a].push_back(b); // directed
+    }
+    vector<Colour> colour(v, White);
+    bool cycle = false;
+    for (int u = 0; u < v && !cycle; ++u) {
+        cycle = (colour[u] == White && cycleFrom(u, adj, colour));
+    }
+    cout << (cycle ? "Cycle" : "No cycle") << '\n';
+}
+```
+
+**Complexity.** Time $O(V + E)$, space $O(V)$.
+
+**Common mistakes.** Reusing the undirected parent check. It fails on `0→1, 1→0`, a real directed cycle of length 2 that the parent rule ignores. It also reports a false cycle on `0→1, 0→2, 1→2`.
+
+### 13. Check whether a graph is bipartite
+
+**Problem.** Decide whether you can split the vertices into two groups so that every edge joins different groups. Print the groups, or `Not bipartite`.
+
+**Example input:**
+
+```text input
+6 6
+0 3
+0 4
+1 3
+1 5
+2 4
+2 5
+```
+
+**Example output:**
+
+```text output
+Bipartite
+Group A: 0 1 2
+Group B: 3 4 5
+```
+
+**Explanation.** Each of the six edges joins one vertex from \{0, 1, 2\} to one from \{3, 4, 5\}.
+
+**Intuition.** Once you colour one vertex, its neighbours must all take the other colour, and theirs must take the first. BFS spreads this forced choice. If an edge ends up with the same colour at both ends, no valid split exists. This happens exactly when the graph has an **odd-length cycle**.
+
+<Diagram
+  src="graph-interview-questions/bipartite-graph"
+  alt="Left: a bipartite 6-cycle with vertices 0, 1, 2 in green and 3, 4, 5 in yellow, with each edge joining different colours. Right: a triangle whose third vertex cannot take either colour, because each colour is used by one of its neighbours."
+/>
+
+**Walkthrough.** Colour 0 as A. Its neighbours 3 and 4 become B. From 3, vertex 1 becomes A. From 4, vertex 2 becomes A. From 1, vertex 5 becomes B. From 2, vertices 4 and 5 are already B, so there is no conflict.
+
+**Algorithm.**
+
+```text
+for each uncoloured vertex s:
+    colour[s] = 0, enqueue s
+    while queue is not empty:
+        u = dequeue
+        for each neighbour v:
+            if v is uncoloured: colour[v] = 1 - colour[u], enqueue v
+            else if colour[v] == colour[u]: return not bipartite
+```
+
+```cpp
+#include <iostream>
+#include <queue>
+#include <vector>
+using namespace std;
+
+// Fills colour with 0/1. Returns false if two neighbours need the same colour.
+bool twoColour(const vector<vector<int>>& adj, vector<int>& colour) {
+    colour.assign(adj.size(), -1);
+    for (size_t s = 0; s < adj.size(); ++s) {
+        if (colour[s] != -1) {
+            continue;
+        }
+        queue<int> q;
+        colour[s] = 0;
+        q.push(static_cast<int>(s));
+        while (!q.empty()) {
+            int u = q.front();
+            q.pop();
+            for (int v : adj[u]) {
+                if (colour[v] == -1) {
+                    colour[v] = 1 - colour[u];
+                    q.push(v);
+                } else if (colour[v] == colour[u]) {
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
+}
+
+int main() {
+    int v, e;
+    cin >> v >> e;
+    vector<vector<int>> adj(v);
+    for (int i = 0; i < e; ++i) {
+        int a, b;
+        cin >> a >> b;
+        adj[a].push_back(b);
+        adj[b].push_back(a);
+    }
+    vector<int> colour;
+    if (!twoColour(adj, colour)) {
+        cout << "Not bipartite\n";
+        return 0;
+    }
+    cout << "Bipartite\n";
+    for (int c = 0; c < 2; ++c) {
+        cout << "Group " << (c == 0 ? 'A' : 'B') << ':';
+        for (int u = 0; u < v; ++u) {
+            if (colour[u] == c) {
+                cout << ' ' << u;
+            }
+        }
+        cout << '\n';
+    }
+}
+```
+
+**Complexity.** Time $O(V + E)$, space $O(V)$.
+
+**Common mistakes.** Colouring only the component of vertex 0. An odd cycle in another component would go unnoticed.
+
+### 14. Count the number of islands
+
+**Problem.** A grid holds `1` (land) and `0` (water). An island is a group of land cells joined up, down, left or right. Count the islands.
+
+**Example input:**
+
+```text input
+4 5
+11000
+11001
+00100
+00011
+```
+
+**Example output:**
+
+```text output
+4
+```
+
+**Explanation.** The cells at (1, 1) and (2, 2) touch only at a corner, so they belong to different islands.
+
+<Diagram
+  src="graph-interview-questions/number-of-islands"
+  alt="A grid of 4 rows and 5 columns. Island 1 is the two by two block at the top left, island 2 is the single cell in row 1 column 4, island 3 is the single cell in row 2 column 2, and island 4 is the pair of cells at the bottom right."
+/>
+
+**Intuition.** The grid is a graph you do not need to build. Each land cell is a vertex, and touching land cells share an edge. Counting islands is counting connected components (problem 8), with row and column in place of a vertex number.
+
+**Walkthrough.** Scan row by row. Cell (0, 0) is land: count 1 and sink its four cells. Cell (1, 4) gives 2, cell (2, 2) gives 3 and cell (3, 3) gives 4. Sinking (3, 3) also sinks (3, 4).
+
+**Algorithm.**
+
+```text
+for each cell (r, c):
+    if it is land:
+        islands++
+        SINK(r, c)      // DFS that turns connected land into water
+```
+
+```cpp
+#include <iostream>
+#include <string>
+#include <vector>
+using namespace std;
+
+void sink(int r, int c, vector<string>& grid) {
+    int rows = static_cast<int>(grid.size());
+    int cols = static_cast<int>(grid[0].size());
+    if (r < 0 || r >= rows || c < 0 || c >= cols || grid[r][c] != '1') {
+        return;
+    }
+    grid[r][c] = '0'; // doubles as the visited mark
+    sink(r + 1, c, grid);
+    sink(r - 1, c, grid);
+    sink(r, c + 1, grid);
+    sink(r, c - 1, grid);
+}
+
+int main() {
+    int rows, cols;
+    cin >> rows >> cols;
+    vector<string> grid(rows);
+    for (auto& row : grid) {
+        cin >> row;
+    }
+    int islands = 0;
+    for (int r = 0; r < rows; ++r) {
+        for (int c = 0; c < cols; ++c) {
+            if (grid[r][c] == '1') {
+                ++islands;
+                sink(r, c, grid);
+            }
+        }
+    }
+    cout << islands << '\n';
+}
+```
+
+**Complexity.** Time $O(R \cdot C)$: the scan checks each cell once and `sink` enters each land cell once. Space $O(R \cdot C)$ for recursion when the whole grid is land.
+
+**Common mistakes.** Checking `grid[r][c]` before the bounds. Ask whether you may modify the input; if not, keep a separate `visited` grid. Ask about diagonals too, because some versions allow 8 directions.
+
+### 15. Find the shortest path in a grid
+
+**Problem.** Move up, down, left or right through open cells `.` and never enter walls `#`. Print the fewest moves from the top-left to the bottom-right cell, or `-1`.
+
+**Example input:**
+
+```text input
+5 5
+.#...
+.#.#.
+...#.
+.###.
+.#...
+```
+
+**Example output:**
+
+```text output
+12
+```
+
+**Explanation.** Without walls the answer would be 8. The walls force a detour through row 2 and then the top-right corner.
+
+<Diagram
+  src="graph-interview-questions/grid-shortest-path"
+  alt="A five by five grid with walls in dark gray. Each open cell shows its BFS distance from the top-left corner. The highlighted route goes down two cells, right two, up two, right two and down four, reaching the bottom-right cell at distance 12."
+/>
+
+**Intuition.** Each move costs 1, so this is an unweighted shortest path and BFS applies. The state is the pair (row, column). The first time BFS reaches a cell, it has the minimum number of moves.
+
+**Walkthrough.** The wave leaves (0, 0), reaches (2, 0) at distance 2 and splits. One branch goes down and stops at (4, 0). The other goes right to (2, 2) at 4, up to (0, 2) at 6, right to (0, 4) at 8 and down to (4, 4) at 12.
+
+**Algorithm.**
+
+```text
+if the start or the end is a wall: return -1
+dist[start] = 0, enqueue start
+while queue is not empty:
+    (r, c) = dequeue
+    for each of the 4 neighbours inside the grid, open and unseen:
+        dist = dist[r][c] + 1, enqueue it
+return dist[end]
+```
+
+```cpp
+#include <iostream>
+#include <queue>
+#include <string>
+#include <utility>
+#include <vector>
+using namespace std;
+
+int fewestMoves(const vector<string>& grid) {
+    int rows = static_cast<int>(grid.size());
+    int cols = static_cast<int>(grid[0].size());
+    if (grid[0][0] == '#' || grid[rows - 1][cols - 1] == '#') {
+        return -1;
+    }
+    const int dr[] = {1, -1, 0, 0};
+    const int dc[] = {0, 0, 1, -1};
+    vector<vector<int>> dist(rows, vector<int>(cols, -1));
+    queue<pair<int, int>> q;
+    dist[0][0] = 0;
+    q.push({0, 0});
+    while (!q.empty()) {
+        auto [r, c] = q.front();
+        q.pop();
+        for (int d = 0; d < 4; ++d) {
+            int nr = r + dr[d], nc = c + dc[d];
+            if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) {
+                continue;
+            }
+            if (grid[nr][nc] == '#' || dist[nr][nc] != -1) {
+                continue;
+            }
+            dist[nr][nc] = dist[r][c] + 1;
+            q.push({nr, nc});
+        }
+    }
+    return dist[rows - 1][cols - 1]; // stays -1 when unreachable
+}
+
+int main() {
+    int rows, cols;
+    cin >> rows >> cols;
+    vector<string> grid(rows);
+    for (auto& row : grid) {
+        cin >> row;
+    }
+    cout << fewestMoves(grid) << '\n';
+}
+```
+
+**Complexity.** Time $O(R \cdot C)$ with at most 4 checks per cell. Space $O(R \cdot C)$.
+
+**Common mistakes.** Skipping the check on the start and end cells. Counting cells when the problem asks for moves: "Shortest Path in Binary Matrix" (LeetCode 1091) counts cells and allows 8 directions, so read the statement twice.
+
+### 16. Topological sort with Kahn's algorithm
+
+**Problem.** An edge `u v` means task `u` must come before task `v`. Print an order that respects all edges, or `Impossible` if the graph has a cycle.
+
+**Example input:**
+
+```text input
+6 6
+2 0
+5 0
+5 3
+0 4
+3 4
+4 1
+```
+
+**Example output:**
+
+```text output
+2 5 0 3 4 1
+```
+
+**Explanation.** Each arrow goes from an earlier task to a later one. Other answers, such as 5 2 3 0 4 1, are also valid.
+
+**Intuition.** A task with **in-degree 0** waits for nothing, so you can do it now. Finishing it removes its outgoing edges, which may free other tasks. If you run out of free tasks while some remain, those tasks wait for each other in a cycle.
+
+<Diagram
+  src="graph-interview-questions/topological-sort"
+  alt="A DAG with edges 2 to 0, 5 to 0, 5 to 3, 0 to 4, 3 to 4 and 4 to 1. Labels show the topological positions: 2 first, 5 second, 0 third, 3 fourth, 4 fifth and 1 sixth."
+/>
+
+**Walkthrough.**
+
+| Take | In-degrees that drop | Queue after |
+| --- | --- | --- |
+| start | | 2, 5 |
+| 2 | 0: 2 → 1 | 5 |
+| 5 | 0: 1 → 0, 3: 1 → 0 | 0, 3 |
+| 0 | 4: 2 → 1 | 3 |
+| 3 | 4: 1 → 0 | 4 |
+| 4 | 1: 1 → 0 | 1 |
+| 1 | none | empty |
+
+<GraphLab
+  {...GRAPH_DAG}
+  algos={["topo", "cycle"]}
+  caption="Kahn's topological sort with live in-degrees. Add the edge 1->5 to create a cycle and watch the queue run dry."
+/>
+
+**Algorithm.**
+
+```text
+compute in-degree of each vertex
+enqueue every vertex with in-degree 0
+while queue is not empty:
+    u = dequeue, append u to order
+    for each edge u -> v:
+        if --indegree[v] == 0: enqueue v
+if order has fewer than V vertices: there is a cycle
+```
+
+```cpp
+#include <iostream>
+#include <queue>
+#include <vector>
+using namespace std;
+
+vector<int> topologicalOrder(const vector<vector<int>>& adj) {
+    vector<int> indegree(adj.size(), 0);
+    for (const auto& neighbours : adj) {
+        for (int v : neighbours) {
+            ++indegree[v];
+        }
+    }
+    queue<int> q;
+    for (size_t u = 0; u < adj.size(); ++u) {
+        if (indegree[u] == 0) {
+            q.push(static_cast<int>(u));
+        }
+    }
+    vector<int> order;
+    while (!q.empty()) {
+        int u = q.front();
+        q.pop();
+        order.push_back(u);
+        for (int v : adj[u]) {
+            if (--indegree[v] == 0) {
+                q.push(v);
+            }
+        }
+    }
+    return order; // shorter than V when the graph has a cycle
+}
+
+int main() {
+    int v, e;
+    cin >> v >> e;
+    vector<vector<int>> adj(v);
+    for (int i = 0; i < e; ++i) {
+        int a, b;
+        cin >> a >> b;
+        adj[a].push_back(b);
+    }
+    vector<int> order = topologicalOrder(adj);
+    if (order.size() < adj.size()) {
+        cout << "Impossible\n";
+        return 0;
+    }
+    for (int u : order) {
+        cout << u << ' ';
+    }
+    cout << '\n';
+}
+```
+
+**Complexity.** Time $O(V + E)$, space $O(V)$ beyond the graph.
+
+**Common mistakes.** Skipping the final size check, so a cyclic input prints a partial order as if it were valid. The DFS alternative is to reverse the finish order from problem 5, after confirming that the graph has no cycle.
+
+### 17. Course schedule: fewest semesters
+
+**Problem.** Each pair `a b` means "to take course `a` you must first pass course `b`". You may take any number of courses per semester. Print the fewest semesters and the plan, or `Impossible`.
+
+**Example input:**
+
+```text input
+6 6
+0 2
+0 5
+3 5
+4 0
+4 3
+1 4
+```
+
+**Example output:**
+
+```text output
+Semesters: 4
+1: 2 5
+2: 0 3
+3: 4
+4: 1
+```
+
+**Explanation.** Courses 2 and 5 have no prerequisites. Courses 0 and 3 open after them, then 4, then 1.
+
+<Diagram
+  src="graph-interview-questions/course-schedule"
+  alt="The course graph arranged in four semester columns: courses 2 and 5 in semester 1, courses 0 and 3 in semester 2, course 4 in semester 3 and course 1 in semester 4. Each arrow points to a later column."
+/>
+
+**Intuition.** This is Kahn's algorithm run **level by level**. Everything in the queue at the start of a semester has all its prerequisites done, so take the whole queue at once. The number of rounds equals the number of courses on the longest prerequisite chain, and no plan can beat that.
+
+**Walkthrough.** Round 1 takes 2 and 5. Round 2 takes 0 and 3. Round 3 takes 4 and round 4 takes 1. The longest chain, 5 → 3 → 4 → 1, has four courses.
+
+**Algorithm.**
+
+```text
+for each pair (a, b): add edge b -> a, indegree[a]++
+level = all courses with in-degree 0
+while level is not empty:
+    record level as one semester
+    level = courses whose in-degree drops to 0
+if some course was never taken: impossible
+```
+
+```cpp
+#include <algorithm>
+#include <iostream>
+#include <vector>
+using namespace std;
+
+int main() {
+    int courses, pairs;
+    cin >> courses >> pairs;
+    vector<vector<int>> adj(courses);
+    vector<int> indegree(courses, 0);
+    for (int i = 0; i < pairs; ++i) {
+        int course, prerequisite;
+        cin >> course >> prerequisite;
+        adj[prerequisite].push_back(course); // edge goes prerequisite -> course
+        ++indegree[course];
+    }
+
+    vector<int> level;
+    for (int c = 0; c < courses; ++c) {
+        if (indegree[c] == 0) {
+            level.push_back(c);
+        }
+    }
+    vector<vector<int>> plan;
+    size_t taken = 0;
+    while (!level.empty()) {
+        sort(level.begin(), level.end());
+        plan.push_back(level);
+        taken += level.size();
+        vector<int> next;
+        for (int c : level) {
+            for (int v : adj[c]) {
+                if (--indegree[v] == 0) {
+                    next.push_back(v);
+                }
+            }
+        }
+        level = next;
+    }
+
+    if (taken < adj.size()) {
+        cout << "Impossible\n"; // a cycle of prerequisites
+        return 0;
+    }
+    cout << "Semesters: " << plan.size() << '\n';
+    for (size_t s = 0; s < plan.size(); ++s) {
+        cout << s + 1 << ':';
+        for (int c : plan[s]) {
+            cout << ' ' << c;
+        }
+        cout << '\n';
+    }
+}
+```
+
+**Complexity.** Time $O(V + E)$ plus $O(V \log V)$ for printing each level in sorted order. Space $O(V + E)$.
+
+**Common mistakes.** Reversing the edge. The pair `a b` reads like an edge from `a` to `b`, but the dependency runs from `b` to `a`. LeetCode 207 and 210 use the same pair order.
+
+---
+
+## Advanced Graph Problems
+
+### 18. Word ladder
+
+**Problem.** Change one letter at a time to turn `begin` into `end`. Each word along the way must be in the dictionary. Print the number of words in the shortest chain, or 0.
+
+**Example input:**
+
+```text input
+cold warm
+6
+cord card word ward warm worm
+```
+
+**Example output:**
+
+```text output
+5
+```
+
+**Explanation.** One shortest chain is cold → cord → card → ward → warm, which has five words.
+
+<Diagram
+  src="graph-interview-questions/word-ladder"
+  alt="Words drawn as vertices: cold, cord, card, word, ward, warm and worm. Edges join words that differ by one letter. The chain cold, cord, card, ward, warm is highlighted."
+/>
+
+**Intuition.** Words are vertices, and an edge joins two words that differ in one letter. The fewest changes is a shortest path in an unweighted graph, so use BFS. You do not have to build the graph: from a word, try all 26 letters in each position and keep the results found in the dictionary.
+
+**Walkthrough.** Level 1: cold. Level 2: cord. Level 3: card, word. Level 4: ward, worm. Level 5: warm, so return 5.
+
+**Algorithm.**
+
+```text
+if end is not in the dictionary: return 0
+enqueue (begin, 1)
+while queue is not empty:
+    (word, length) = dequeue
+    if word == end: return length
+    for each position and each letter:
+        candidate = word with that letter replaced
+        if candidate is in the dictionary: remove it, enqueue (candidate, length + 1)
+return 0
+```
+
+```cpp
+#include <iostream>
+#include <queue>
+#include <string>
+#include <unordered_set>
+#include <utility>
+using namespace std;
+
+int ladderLength(const string& begin, const string& end, unordered_set<string> words) {
+    if (words.count(end) == 0) {
+        return 0;
+    }
+    queue<pair<string, int>> q;
+    q.push({begin, 1});
+    words.erase(begin);
+    while (!q.empty()) {
+        auto [word, length] = q.front();
+        q.pop();
+        if (word == end) {
+            return length;
+        }
+        for (char& position : word) {
+            char original = position;
+            for (char letter = 'a'; letter <= 'z'; ++letter) {
+                position = letter;
+                if (words.erase(word) > 0) { // in the dictionary and unused
+                    q.push({word, length + 1});
+                }
+            }
+            position = original;
+        }
+    }
+    return 0;
+}
+
+int main() {
+    string begin, end;
+    int n;
+    cin >> begin >> end >> n;
+    unordered_set<string> words;
+    for (int i = 0; i < n; ++i) {
+        string w;
+        cin >> w;
+        words.insert(w);
+    }
+    cout << ladderLength(begin, end, words) << '\n';
+}
+```
+
+**Complexity.** For $N$ words of length $L$, BFS makes $26 \cdot N \cdot L$ candidates, and hashing each costs $O(L)$. That gives $O(26 \cdot N \cdot L^2)$ average time and $O(N \cdot L)$ space.
+
+**Common mistakes.** Comparing all pairs of words first, which costs $O(N^2 \cdot L)$ and is too slow for 5,000 words. Returning the number of changes when the problem wants the number of words.
+
+### 19. Dijkstra's shortest path algorithm
+
+**Problem.** Read an undirected graph with non-negative weights, a source `s` and a target `t`. Print the distance from `s` to each vertex and the cheapest route to `t`.
+
+**Example input:**
+
+```text input
+6 9
+0 1 4
+0 2 1
+1 2 2
+1 3 5
+2 3 8
+2 4 12
+3 4 3
+3 5 7
+4 5 6
+0 5
+```
+
+**Example output:**
+
+```text output
+Distances: 0 3 1 8 11 15
+Path: 0 2 1 3 5
+```
+
+**Explanation.** The direct edge 0–1 costs 4, but going through 2 costs 1 + 2 = 3.
+
+**Intuition.** Take the unfinished vertex with the smallest known distance. No later route can improve it, because that route would have to leave through another unfinished vertex that is at least as far away, and weights never reduce a total. So the distance is final. Then **relax** each outgoing edge: check whether going through this vertex gives a neighbour a smaller distance. A min [priority queue](/posts/heap-data-structure/) finds the closest vertex quickly.
+
+<Diagram
+  src="graph-interview-questions/dijkstra-shortest-path-tree"
+  alt="Weighted graph with final Dijkstra distances from vertex 0: vertex 0 is 0, 1 is 3, 2 is 1, 3 is 8, 4 is 11 and 5 is 15. The shortest path tree uses the edges 0–2, 2–1, 1–3, 3–4 and 3–5."
+/>
+
+**Walkthrough.**
+
+| Pop | Improvements |
+| --- | --- |
+| (0, 0) | dist[1] = 4, dist[2] = 1 |
+| (1, 2) | dist[1] = 3, dist[3] = 9, dist[4] = 13 |
+| (3, 1) | dist[3] = 8 |
+| (4, 1) | stale, skip |
+| (8, 3) | dist[4] = 11, dist[5] = 15 |
+| (9, 3) | stale, skip |
+| (11, 4) | 11 + 6 = 17 does not beat 15 |
+| (13, 4) | stale, skip |
+| (15, 5) | done |
+
+<GraphLab
+  {...GRAPH_WEIGHTED}
+  algos={["dijkstra"]}
+  caption="Dijkstra from vertex 0 with the priority queue at each step. Stale entries appear when a vertex was pushed again with a smaller distance."
+/>
+
+**Algorithm.**
+
+```text
+dist[s] = 0, all others infinity; push (0, s)
+while the priority queue is not empty:
+    (d, u) = pop the smallest
+    if d > dist[u]: continue          // stale entry
+    for each edge u -> v with weight w:
+        if d + w < dist[v]:
+            dist[v] = d + w, parent[v] = u, push (dist[v], v)
+```
+
+```cpp
+#include <algorithm>
+#include <functional>
+#include <iostream>
+#include <limits>
+#include <queue>
+#include <utility>
+#include <vector>
+using namespace std;
+
+const long long INF = numeric_limits<long long>::max();
+
+int main() {
+    int v, e;
+    cin >> v >> e;
+    vector<vector<pair<int, int>>> adj(v); // (neighbour, weight)
+    for (int i = 0; i < e; ++i) {
+        int a, b, w;
+        cin >> a >> b >> w;
+        adj[a].push_back({b, w});
+        adj[b].push_back({a, w});
+    }
+    int s, t;
+    cin >> s >> t;
+
+    vector<long long> dist(v, INF);
+    vector<int> parent(v, -1);
+    using State = pair<long long, int>; // (distance, vertex)
+    priority_queue<State, vector<State>, greater<State>> pq; // min heap
+    dist[s] = 0;
+    pq.push({0, s});
+    while (!pq.empty()) {
+        auto [d, u] = pq.top();
+        pq.pop();
+        if (d > dist[u]) {
+            continue; // a shorter route to u was already processed
+        }
+        for (auto [next, w] : adj[u]) {
+            if (d + w < dist[next]) {
+                dist[next] = d + w;
+                parent[next] = u;
+                pq.push({dist[next], next});
+            }
+        }
+    }
+
+    cout << "Distances:";
+    for (long long d : dist) {
+        if (d == INF) {
+            cout << " INF";
+        } else {
+            cout << ' ' << d;
+        }
+    }
+    cout << '\n';
+    if (dist[t] == INF) {
+        cout << "No path\n";
+        return 0;
+    }
+    vector<int> path;
+    for (int u = t; u != -1; u = parent[u]) {
+        path.push_back(u);
+    }
+    reverse(path.begin(), path.end());
+    cout << "Path:";
+    for (int u : path) {
+        cout << ' ' << u;
+    }
+    cout << '\n';
+}
+```
+
+**Complexity.** Each successful relaxation pushes one entry, so the queue holds at most $O(E)$ entries. Time $O((V + E) \log V)$ with a binary heap and an adjacency list. Space $O(V + E)$.
+
+**Common mistakes.** Declaring `priority_queue<State>` without `greater`, which gives a max heap. Pushing `(vertex, distance)`, which sorts by vertex number. Using Dijkstra with a negative edge, where "final" distances can still drop.
+
+### 20. Bellman-Ford with negative weights
+
+**Problem.** Read a directed graph whose weights may be negative and a source `s`. Print the shortest distances, or `Negative cycle` if a reachable cycle has a negative total.
+
+**Example input:**
+
+```text input
+5 5
+1 3 5
+3 4 -2
+0 1 6
+0 2 7
+2 1 -3
+0
+```
+
+**Example output:**
+
+```text output
+0 4 7 9 7
+```
+
+**Explanation.** Going 0 → 2 → 1 costs 7 − 3 = 4, which beats the direct edge of 6.
+
+**Intuition.** A shortest path without a cycle has at most $V - 1$ edges. One pass that relaxes all edges makes every shortest path of one edge correct; two passes cover two edges, and so on. After $V - 1$ passes all of them are correct. If one more pass still improves a distance, a negative cycle exists and no shortest path is defined for the vertices it reaches.
+
+**Walkthrough.** The edges are relaxed in input order.
+
+| Pass | dist[0..4] after the pass |
+| --- | --- |
+| start | 0, ∞, ∞, ∞, ∞ |
+| 1 | 0, 4, 7, ∞, ∞ |
+| 2 | 0, 4, 7, 9, 7 |
+| 3 | no change, stop early |
+
+**Algorithm.**
+
+```text
+dist[s] = 0, all others infinity
+repeat V - 1 times:
+    for each edge (u, v, w):
+        if dist[u] is finite and dist[u] + w < dist[v]: dist[v] = dist[u] + w
+if any edge can still be relaxed: negative cycle
+```
+
+```cpp
+#include <iostream>
+#include <limits>
+#include <vector>
+using namespace std;
+
+struct Edge {
+    int from, to;
+    long long weight;
+};
+
+const long long INF = numeric_limits<long long>::max();
+
+// Relaxes every edge once. Returns true if some distance improved.
+bool relaxAll(const vector<Edge>& edges, vector<long long>& dist) {
+    bool changed = false;
+    for (const Edge& e : edges) {
+        if (dist[e.from] != INF && dist[e.from] + e.weight < dist[e.to]) {
+            dist[e.to] = dist[e.from] + e.weight;
+            changed = true;
+        }
+    }
+    return changed;
+}
+
+int main() {
+    int v, e;
+    cin >> v >> e;
+    vector<Edge> edges(e);
+    for (Edge& edge : edges) {
+        cin >> edge.from >> edge.to >> edge.weight;
+    }
+    int s;
+    cin >> s;
+
+    vector<long long> dist(v, INF);
+    dist[s] = 0;
+    bool changed = true;
+    for (int pass = 1; pass < v && changed; ++pass) {
+        changed = relaxAll(edges, dist);
+    }
+    if (relaxAll(edges, dist)) { // pass V: only a negative cycle can improve now
+        cout << "Negative cycle\n";
+        return 0;
+    }
+    for (long long d : dist) {
+        if (d == INF) {
+            cout << "INF ";
+        } else {
+            cout << d << ' ';
+        }
+    }
+    cout << '\n';
+}
+```
+
+**Complexity.** Time $O(V \cdot E)$ worst case, space $O(V)$ beyond the edge list.
+
+**Common mistakes.** Adding a weight to infinity, which overflows. Entering an undirected negative edge as two directed edges: going back and forth along it is already a negative cycle.
+
+### 21. Floyd-Warshall: all pairs shortest paths
+
+**Problem.** Print the shortest distance between every pair of vertices in a directed weighted graph. Use `INF` for unreachable pairs.
+
+**Example input:**
+
+```text input
+4 5
+0 1 3
+0 3 8
+1 2 2
+2 0 4
+2 3 1
+```
+
+**Example output:**
+
+```text output
+0 3 5 6
+6 0 2 3
+4 7 0 1
+INF INF INF 0
+```
+
+**Explanation.** The edge 0 → 3 costs 8, but 0 → 1 → 2 → 3 costs 3 + 2 + 1 = 6.
+
+**Intuition.** This is dynamic programming on the allowed middle vertices. After round $k$, `d[i][j]` is the shortest distance that uses only vertices 0 to $k$ as intermediate stops. A new middle vertex $k$ either helps or it does not: `d[i][j] = min(d[i][j], d[i][k] + d[k][j])`.
+
+**Walkthrough.** Round 0 finds 2 → 0 → 1 = 7. It also tests 2 → 0 → 3 = 12, which does not beat 1. Round 1 finds 0 → 1 → 2 = 5. Round 2 finds 0 → 3 = 5 + 1 = 6, 1 → 0 = 2 + 4 = 6 and 1 → 3 = 2 + 1 = 3. Round 3 changes nothing, because no edge leaves 3.
+
+**Algorithm.**
+
+```text
+d[i][i] = 0, d[u][v] = weight of edge u -> v, others infinity
+for k in 0..V-1:
+    for i in 0..V-1:
+        for j in 0..V-1:
+            d[i][j] = min(d[i][j], d[i][k] + d[k][j])
+```
+
+```cpp
+#include <algorithm>
+#include <iostream>
+#include <vector>
+using namespace std;
+
+int main() {
+    const long long INF = 1e18; // INF + INF still fits in long long
+    int v, e;
+    cin >> v >> e;
+    vector<vector<long long>> d(v, vector<long long>(v, INF));
+    for (int i = 0; i < v; ++i) {
+        d[i][i] = 0;
+    }
+    for (int i = 0; i < e; ++i) {
+        int a, b;
+        long long w;
+        cin >> a >> b >> w;
+        d[a][b] = min(d[a][b], w); // keep the cheapest parallel edge
+    }
+
+    for (int k = 0; k < v; ++k) { // the middle vertex must be the outer loop
+        for (int i = 0; i < v; ++i) {
+            for (int j = 0; j < v; ++j) {
+                if (d[i][k] != INF && d[k][j] != INF) {
+                    d[i][j] = min(d[i][j], d[i][k] + d[k][j]);
+                }
+            }
+        }
+    }
+
+    for (const auto& row : d) {
+        for (long long x : row) {
+            if (x == INF) {
+                cout << "INF ";
+            } else {
+                cout << x << ' ';
+            }
+        }
+        cout << '\n';
+    }
+}
+```
+
+**Complexity.** Time $O(V^3)$, space $O(V^2)$. It suits graphs with up to about 400 to 500 vertices.
+
+**Common mistakes.** Putting `k` in the inner loop, which uses results before they are ready. Negative edges are fine; a negative value on the diagonal afterwards means a negative cycle.
+
+### 22. Disjoint Set Union: find redundant connections
+
+**Problem.** Computers start disconnected. Cables arrive one at a time. For each cable print `joined` if it connects two separate groups, or `redundant` if its ends were already connected. Then print the number of groups.
+
+**Example input:**
+
+```text input
+5 4
+0 1
+2 3
+1 3
+0 2
+```
+
+**Example output:**
+
+```text output
+0-1 joined
+2-3 joined
+1-3 joined
+0-2 redundant
+Groups: 2
+```
+
+**Explanation.** When 0–2 arrives, 0 already reaches 2 through 1 and 3.
+
+**Intuition.** Running DFS after each cable costs $O(V + E)$ every time. **DSU (Disjoint Set Union, also called Union-Find)** answers in almost constant time. Each group is a tree with a root, and two vertices are in the same group when they have the same root. Two tricks keep the trees flat: **path compression** points vertices closer to the root during `find`, and **union by size** hangs the smaller tree under the larger one.
+
+<Diagram
+  src="graph-interview-questions/disjoint-set-union"
+  alt="Left: after joining 0 with 1 and 2 with 3 there are two trees with roots 0 and 2, plus vertex 4 alone. Right: joining 1 with 3 attaches root 2 under root 0, so vertices 0, 1, 2 and 3 share one tree."
+/>
+
+**Walkthrough.** After two cables the roots are 0 (for 0, 1), 2 (for 2, 3) and 4. The cable 1–3 finds roots 0 and 2 and merges them. The cable 0–2 finds root 0 on both sides, so it is redundant. The roots left are 0 and 4.
+
+**Algorithm.**
+
+```text
+FIND(x): follow parent links to the root, compressing the path
+UNITE(a, b):
+    ra = FIND(a), rb = FIND(b)
+    if ra == rb: return false
+    attach the smaller tree under the larger root
+    return true
+```
+
+```cpp
+#include <iostream>
+#include <numeric>
+#include <utility>
+#include <vector>
+using namespace std;
+
+class DisjointSet {
+public:
+    explicit DisjointSet(int n) : parent(n), size(n, 1), groups(n) {
+        iota(parent.begin(), parent.end(), 0); // each vertex is its own root
+    }
+    int find(int x) {
+        while (parent[x] != x) {
+            parent[x] = parent[parent[x]]; // path compression (halving)
+            x = parent[x];
+        }
+        return x;
+    }
+    bool unite(int a, int b) {
+        a = find(a);
+        b = find(b);
+        if (a == b) {
+            return false;
+        }
+        if (size[a] < size[b]) {
+            swap(a, b);
+        }
+        parent[b] = a;
+        size[a] += size[b];
+        --groups;
+        return true;
+    }
+    int count() const {
+        return groups;
+    }
+
+private:
+    vector<int> parent, size;
+    int groups;
+};
+
+int main() {
+    int v, e;
+    cin >> v >> e;
+    DisjointSet dsu(v);
+    for (int i = 0; i < e; ++i) {
+        int a, b;
+        cin >> a >> b;
+        cout << a << '-' << b << (dsu.unite(a, b) ? " joined" : " redundant") << '\n';
+    }
+    cout << "Groups: " << dsu.count() << '\n';
+}
+```
+
+**Complexity.** $O(\alpha(V))$ amortized per operation, where $\alpha$ is the inverse Ackermann function and stays below 5 for any input you can store. Space $O(V)$.
+
+**Common mistakes.** Comparing `parent[a] == parent[b]` instead of the roots. DSU handles added edges only; it cannot remove an edge, and it does not work for directed cycles.
+
+### 23. Minimum spanning tree with Kruskal's algorithm
+
+**Problem.** Connect all vertices of an undirected weighted graph at the lowest total cost. Print the chosen edges and the total.
+
+**Example input:**
+
+```text input
+6 9
+0 1 4
+0 2 1
+1 2 2
+1 3 5
+2 3 8
+2 4 12
+3 4 3
+3 5 7
+4 5 6
+```
+
+**Example output:**
+
+```text output
+0-2 (1)
+1-2 (2)
+3-4 (3)
+1-3 (5)
+4-5 (6)
+Total: 17
+```
+
+**Explanation.** A **spanning tree** connects all $V$ vertices with $V - 1$ edges and no cycle. The **minimum spanning tree (MST)** has the lowest total weight.
+
+**Intuition.** Look at edges from cheapest to most expensive and keep an edge unless it closes a cycle. This is safe because of the **cut property**: for any split of the vertices into two sides, a cheapest edge crossing the split belongs to some MST. An accepted edge is the cheapest one leaving its group. DSU from problem 22 does the cycle check.
+
+<Diagram
+  src="graph-interview-questions/minimum-spanning-tree"
+  alt="The same weighted graph twice. Left: the minimum spanning tree with edges 0–2, 1–2, 3–4, 1–3 and 4–5 and total weight 17. Right: the shortest path tree from vertex 0, which uses edge 3–5 with weight 7 instead of 4–5 with weight 6."
+/>
+
+**Walkthrough.** Accept 0–2 (1), 1–2 (2) and 3–4 (3). Reject 0–1 (4), because 0 and 1 are already joined through 2. Accept 1–3 (5) and 4–5 (6). Five edges connect six vertices, so stop.
+
+<GraphLab
+  {...GRAPH_WEIGHTED}
+  algos={["kruskal", "prim"]}
+  caption="Kruskal and Prim on the same weighted graph. They pick edges in a different order and reach the same total, 17."
+/>
+
+**Algorithm.**
+
+```text
+sort edges by weight
+for each edge (u, v, w):
+    if UNITE(u, v): add it to the tree, total += w
+    stop when the tree has V - 1 edges
+if it has fewer: the graph is disconnected
+```
+
+```cpp
+#include <algorithm>
+#include <iostream>
+#include <numeric>
+#include <vector>
+using namespace std;
+
+struct Edge {
+    int u, v, weight;
+};
+
+int findRoot(int x, vector<int>& parent) {
+    while (parent[x] != x) {
+        parent[x] = parent[parent[x]];
+        x = parent[x];
+    }
+    return x;
+}
+
+int main() {
+    int v, e;
+    cin >> v >> e;
+    vector<Edge> edges(e);
+    for (Edge& edge : edges) {
+        cin >> edge.u >> edge.v >> edge.weight;
+    }
+    stable_sort(edges.begin(), edges.end(),
+                [](const Edge& a, const Edge& b) { return a.weight < b.weight; });
+
+    vector<int> parent(v);
+    iota(parent.begin(), parent.end(), 0);
+    long long total = 0;
+    int used = 0;
+    for (const Edge& edge : edges) {
+        int a = findRoot(edge.u, parent), b = findRoot(edge.v, parent);
+        if (a == b) {
+            continue; // would close a cycle
+        }
+        parent[b] = a;
+        total += edge.weight;
+        ++used;
+        cout << edge.u << '-' << edge.v << " (" << edge.weight << ")\n";
+    }
+    if (used < v - 1) {
+        cout << "Graph is disconnected\n";
+    } else {
+        cout << "Total: " << total << '\n';
+    }
+}
+```
+
+**Complexity.** Time $O(E \log E)$ for sorting, which is the same as $O(E \log V)$ for a simple graph. Space $O(V + E)$.
+
+**Common mistakes.** Treating an MST as a shortest path map. In this graph the MST path from 0 to 5 costs 17, while the shortest path costs 15.
+
+### 24. Minimum spanning tree with Prim's algorithm
+
+**Problem.** Solve the same task by growing one tree from vertex 0. Print each vertex as it joins, with the edge cost.
+
+**Example input:**
+
+```text input
+6 9
+0 1 4
+0 2 1
+1 2 2
+1 3 5
+2 3 8
+2 4 12
+3 4 3
+3 5 7
+4 5 6
+```
+
+**Example output:**
+
+```text output
+Add 0 (0)
+Add 2 (1)
+Add 1 (2)
+Add 3 (5)
+Add 4 (3)
+Add 5 (6)
+Total: 17
+```
+
+**Explanation.** The total matches Kruskal's answer. The order differs because Prim's tree must stay connected at each step.
+
+**Intuition.** Split the vertices into "in the tree" and "outside". By the cut property, the cheapest edge between the two sides is safe. Take it, move one vertex inside and repeat. The code looks like Dijkstra with one change: the priority queue stores the **edge weight**, not the distance from the start.
+
+**Walkthrough.** From 0 the queue holds (1, 2) and (4, 1). Take 2 and push its edges. Take 1 for 2. Skip the old entry (4, 1). Take 3 for 5, then 4 for 3, then 5 for 6. The remaining entries lead to vertices already in the tree.
+
+**Algorithm.**
+
+```text
+push (0, start)
+while the priority queue is not empty:
+    (w, u) = pop the smallest
+    if u is in the tree: continue
+    add u, total += w
+    for each edge u - v with weight x: if v is outside, push (x, v)
+```
+
+```cpp
+#include <functional>
+#include <iostream>
+#include <queue>
+#include <utility>
+#include <vector>
+using namespace std;
+
+int main() {
+    int v, e;
+    cin >> v >> e;
+    vector<vector<pair<int, int>>> adj(v); // (neighbour, weight)
+    for (int i = 0; i < e; ++i) {
+        int a, b, w;
+        cin >> a >> b >> w;
+        adj[a].push_back({b, w});
+        adj[b].push_back({a, w});
+    }
+
+    vector<bool> inTree(v, false);
+    using State = pair<int, int>; // (edge weight, vertex)
+    priority_queue<State, vector<State>, greater<State>> pq;
+    pq.push({0, 0});
+    long long total = 0;
+    int joined = 0;
+    while (!pq.empty() && joined < v) {
+        auto [w, u] = pq.top();
+        pq.pop();
+        if (inTree[u]) {
+            continue;
+        }
+        inTree[u] = true;
+        total += w;
+        ++joined;
+        cout << "Add " << u << " (" << w << ")\n";
+        for (auto [next, weight] : adj[u]) {
+            if (!inTree[next]) {
+                pq.push({weight, next}); // the edge alone, not a running total
+            }
+        }
+    }
+    if (joined < v) {
+        cout << "Graph is disconnected\n";
+    } else {
+        cout << "Total: " << total << '\n';
+    }
+}
+```
+
+**Complexity.** Time $O(E \log V)$ for a connected graph with a binary heap and adjacency list, space $O(V + E)$. On a dense graph, the array version of Prim runs in $O(V^2)$ and skips the heap.
+
+**Common mistakes.** Pushing `w + weight`. That one change turns Prim into Dijkstra and gives a shortest path tree.
+
+### 25. Find bridges and articulation points
+
+**Problem.** In a connected network, a **bridge** is a link whose removal disconnects it, and an **articulation point** is a vertex whose removal does. Print both lists.
+
+**Example input:**
+
+```text input
+7 8
+0 1
+0 2
+1 2
+1 3
+3 4
+3 5
+4 5
+5 6
+```
+
+**Example output:**
+
+```text output
+Bridges: 1-3 5-6
+Articulation points: 1 3 5
+```
+
+**Explanation.** Cutting 1–3 separates \{0, 1, 2\} from the rest. Every edge inside a triangle has a way around it.
+
+<Diagram
+  src="graph-interview-questions/bridges-articulation-points"
+  alt="Two triangles, 0–1–2 and 3–4–5, joined by the edge 1–3, with vertex 6 attached to 5. The edges 1–3 and 5–6 are marked as bridges, and vertices 1, 3 and 5 are marked as articulation points."
+/>
+
+**Intuition.** Removing each edge and testing connectivity costs $O(E(V + E))$. One DFS is enough if each vertex keeps two numbers:
+
+- `tin[u]`: the time DFS entered `u`.
+- `low[u]`: the smallest entry time reachable from the subtree of `u` using at most one back edge.
+
+For a tree edge `u → v`, `low[v] > tin[u]` means the subtree of `v` cannot climb to `u` or above without this edge, so it is a bridge. `low[v] >= tin[u]` means the subtree cannot climb **above** `u`, so removing `u` cuts it off. The DFS root has nothing above it and needs its own rule: it is an articulation point when it has two or more DFS children.
+
+**Walkthrough.** DFS enters 0, 1, 2 at times 0, 1, 2. The back edge 2–0 gives low[2] = 0 and low[1] = 0. It enters 3, 4, 5, 6 at times 3 to 6. The back edge 5–3 gives low[5] = 3, and low[6] = 6. Now low[6] = 6 > tin[5] = 5 makes 5–6 a bridge, and low[3] = 3 > tin[1] = 1 makes 1–3 a bridge.
+
+**Algorithm.**
+
+```text
+DFS(u, parentEdge):
+    tin[u] = low[u] = timer++
+    for each edge e = u - v, e != parentEdge:
+        if v is visited: low[u] = min(low[u], tin[v])
+        else:
+            DFS(v, e)
+            low[u] = min(low[u], low[v])
+            if low[v] > tin[u]: e is a bridge
+            if u is not the root and low[v] >= tin[u]: u is an articulation point
+    if u is the root and has 2+ DFS children: u is an articulation point
+```
+
+```cpp
+#include <algorithm>
+#include <iostream>
+#include <utility>
+#include <vector>
+using namespace std;
+
+class CriticalLinks {
+public:
+    vector<pair<int, int>> bridges;
+    vector<bool> isCut;
+
+    explicit CriticalLinks(const vector<vector<pair<int, int>>>& graph)
+        : isCut(graph.size(), false), adj(graph), tin(graph.size(), -1), low(graph.size(), 0) {
+        for (size_t u = 0; u < adj.size(); ++u) {
+            if (tin[u] == -1) {
+                dfs(static_cast<int>(u), -1);
+            }
+        }
+        sort(bridges.begin(), bridges.end());
+    }
+
+private:
+    const vector<vector<pair<int, int>>>& adj; // (neighbour, edge id)
+    vector<int> tin, low;
+    int timer = 0;
+
+    void dfs(int u, int parentEdge) {
+        tin[u] = low[u] = timer++;
+        int children = 0;
+        for (auto [v, id] : adj[u]) {
+            if (id == parentEdge) {
+                continue; // skip this edge only, so parallel edges still count
+            }
+            if (tin[v] != -1) {
+                low[u] = min(low[u], tin[v]); // back edge
+                continue;
+            }
+            ++children;
+            dfs(v, id);
+            low[u] = min(low[u], low[v]);
+            if (low[v] > tin[u]) {
+                bridges.push_back({min(u, v), max(u, v)});
+            }
+            if (parentEdge != -1 && low[v] >= tin[u]) {
+                isCut[u] = true;
+            }
+        }
+        if (parentEdge == -1 && children > 1) {
+            isCut[u] = true;
+        }
+    }
+};
+
+int main() {
+    int v, e;
+    cin >> v >> e;
+    vector<vector<pair<int, int>>> adj(v);
+    for (int id = 0; id < e; ++id) {
+        int a, b;
+        cin >> a >> b;
+        adj[a].push_back({b, id});
+        adj[b].push_back({a, id});
+    }
+    CriticalLinks result(adj);
+    cout << "Bridges:";
+    for (auto [a, b] : result.bridges) {
+        cout << ' ' << a << '-' << b;
+    }
+    cout << "\nArticulation points:";
+    for (int u = 0; u < v; ++u) {
+        if (result.isCut[u]) {
+            cout << ' ' << u;
+        }
+    }
+    cout << '\n';
+}
+```
+
+**Complexity.** Time $O(V + E)$ for the DFS, plus sorting the bridges for output. Space $O(V)$ beyond the graph.
+
+**Common mistakes.** Mixing up the two tests: `>` for bridges, `>=` for articulation points. Applying the articulation test to the root, which marks it even when it has one child.
+
+### 26. Strongly connected components
+
+**Problem.** In a directed graph, a **strongly connected component (SCC)** is a largest group in which every vertex can reach every other. Print each SCC.
+
+**Example input:**
+
+```text input
+7 8
+0 1
+1 2
+2 0
+2 3
+3 4
+4 5
+5 3
+5 6
+```
+
+**Example output:**
+
+```text output
+SCCs: 3
+0 1 2
+3 4 5
+6
+```
+
+**Explanation.** 0 → 1 → 2 → 0 is a loop, so those three reach each other. Vertex 2 reaches 3, but 3 cannot return, so they are in different SCCs.
+
+<Diagram
+  src="graph-interview-questions/strongly-connected-components"
+  alt="A directed graph with two loops, 0 to 1 to 2 to 0 and 3 to 4 to 5 to 3, joined by the edge 2 to 3, with an edge from 5 to 6. The three strongly connected components have different colours."
+/>
+
+**Intuition.** Reversing all edges keeps every SCC the same, because a loop reversed is still a loop, but it blocks the roads between SCCs. **Kosaraju's algorithm** uses this. The first DFS records finish order. The vertex that finishes last lies in an SCC that no other SCC can enter. In the reversed graph a search from it therefore cannot leave its own SCC. Remove that SCC and repeat with the next latest finisher.
+
+**Walkthrough.** The first DFS from 0 finishes in the order 6, 5, 4, 3, 2, 1, 0. Read it backwards on the reversed graph. From 0 you reach 2 and 1. From 3 you reach 5 and 4. From 6 the reversed edge leads to 5, which is taken, so 6 stands alone.
+
+**Algorithm.**
+
+```text
+1. DFS on the graph, append each vertex to order when it finishes
+2. reverse all edges
+3. for each vertex u in reverse order: if u is unassigned,
+   DFS from u on the reversed graph; the vertices it visits form one SCC
+```
+
+```cpp
+#include <algorithm>
+#include <iostream>
+#include <vector>
+using namespace std;
+
+void dfs(int u, const vector<vector<int>>& adj, vector<bool>& visited, vector<int>& finished) {
+    visited[u] = true;
+    for (int v : adj[u]) {
+        if (!visited[v]) {
+            dfs(v, adj, visited, finished);
+        }
+    }
+    finished.push_back(u);
+}
+
+vector<vector<int>> kosaraju(const vector<vector<int>>& adj) {
+    int n = static_cast<int>(adj.size());
+    vector<int> order;
+    vector<bool> visited(n, false);
+    for (int u = 0; u < n; ++u) {
+        if (!visited[u]) {
+            dfs(u, adj, visited, order);
+        }
+    }
+
+    vector<vector<int>> reversed(n);
+    for (int u = 0; u < n; ++u) {
+        for (int v : adj[u]) {
+            reversed[v].push_back(u);
+        }
+    }
+
+    vector<vector<int>> components;
+    visited.assign(n, false);
+    for (auto it = order.rbegin(); it != order.rend(); ++it) { // latest finisher first
+        if (!visited[*it]) {
+            vector<int> component;
+            dfs(*it, reversed, visited, component);
+            sort(component.begin(), component.end());
+            components.push_back(component);
+        }
+    }
+    return components;
+}
+
+int main() {
+    int v, e;
+    cin >> v >> e;
+    vector<vector<int>> adj(v);
+    for (int i = 0; i < e; ++i) {
+        int a, b;
+        cin >> a >> b;
+        adj[a].push_back(b);
+    }
+    vector<vector<int>> components = kosaraju(adj);
+    cout << "SCCs: " << components.size() << '\n';
+    for (const auto& component : components) {
+        for (int u : component) {
+            cout << u << ' ';
+        }
+        cout << '\n';
+    }
+}
+```
+
+**Complexity.** Time $O(V + E)$ for two traversals and one reversal, plus sorting for output. Space $O(V + E)$ for the reversed graph. Tarjan's algorithm does the job in one DFS with the `low` idea from problem 25.
+
+**Common mistakes.** Running the second pass in vertex order instead of reverse finish order. Confusing SCCs with the connected components of an undirected graph: ignoring arrows, this graph has one component.
+
+---
+
+## Graph Algorithm Complexity Comparison
+
+All rows assume an adjacency list unless stated otherwise. $V$ is the number of vertices and $E$ the number of edges.
+
+| Algorithm | Time | Extra space | Works on | Answers |
+| --- | --- | --- | --- | --- |
+| DFS | $O(V + E)$ | $O(V)$ | Any graph | Reachability, components, finish order |
+| BFS | $O(V + E)$ | $O(V)$ | Any graph | Fewest edges from one source |
+| Cycle detection (DFS) | $O(V + E)$ | $O(V)$ | Parent rule: undirected. Colours: directed | Is there a cycle? |
+| Topological sort (Kahn) | $O(V + E)$ | $O(V)$ | DAG | Valid order, or proof of a cycle |
+| Dijkstra (binary heap) | $O((V + E) \log V)$ | $O(V + E)$ | Weights ≥ 0 | Cheapest paths from one source |
+| Bellman-Ford (edge list) | $O(V \cdot E)$ | $O(V)$ | Any weights | One source, detects negative cycles |
+| Floyd-Warshall (matrix) | $O(V^3)$ | $O(V^2)$ | Any weights, no negative cycle | All pairs |
+| Prim (binary heap) | $O(E \log V)$ | $O(V + E)$ | Undirected, connected, weighted | MST |
+| Kruskal (sort + DSU) | $O(E \log E)$ | $O(V + E)$ | Undirected, weighted | MST, or a forest if disconnected |
+| DSU operation | $O(\alpha(V))$ amortized | $O(V)$ | Undirected, edges added over time | Same group? |
+
+With an adjacency **matrix**, DFS, BFS and Kahn's algorithm take $O(V^2)$, because finding the neighbours of one vertex means reading a full row. On a dense graph where $E$ is close to $V^2$, the two costs meet.
+
+The extra space for Dijkstra and Prim is $O(V + E)$ because these versions leave stale entries in the queue. A heap with a decrease-key operation would need $O(V)$.
+
+## Common Mistakes in Graph Problems
+
+1. **No visited array.** A cycle then keeps the traversal running forever. In BFS, mark on enqueue; in recursive DFS, mark on entry.
+2. **One start for a disconnected graph.** Components, cycles, bipartite checks and topological sort all need a loop over every vertex.
+3. **One cycle rule for both graph types.** Undirected graphs need the parent. Directed graphs need the current path (gray).
+4. **Wrong parent tracking.** Set `parent[v] = u` at the moment you discover `v`. Overwriting it later breaks the BFS route. With parallel edges, track the edge id.
+5. **BFS on weighted edges.** BFS minimises the number of edges, not their total weight. In problem 19 the best route to 3 uses three edges, though a two-edge route exists.
+6. **Wrong priority queue order.** `priority_queue` is a max heap by default. Use `greater<>` and put the distance first in the pair. Skip stale entries.
+7. **Integer overflow.** $10^5$ edges of weight $10^9$ add up to $10^{14}$, so store distances in `long long`. Never add to `LLONG_MAX`; test for infinity first.
+8. **Wrong adjacency list.** Forgetting the second `push_back` makes an undirected graph one-way. Adding it to a directed graph creates false paths. Sizing the vector as $V$ for vertices numbered 1 to $V$ writes out of bounds.
+
+## Where to Practise
+
+| Problem here | LeetCode | Problem here | LeetCode |
+| --- | --- | --- | --- |
+| 2 | [997 Find the Town Judge](https://leetcode.com/problems/find-the-town-judge/) | 17 | [210 Course Schedule II](https://leetcode.com/problems/course-schedule-ii/) |
+| 6 | [1971 Find if Path Exists](https://leetcode.com/problems/find-if-path-exists-in-graph/) | 18 | [127 Word Ladder](https://leetcode.com/problems/word-ladder/) |
+| 7 | [841 Keys and Rooms](https://leetcode.com/problems/keys-and-rooms/) | 19 | [743 Network Delay Time](https://leetcode.com/problems/network-delay-time/) |
+| 8 | [547 Number of Provinces](https://leetcode.com/problems/number-of-provinces/) | 20 | [787 Cheapest Flights](https://leetcode.com/problems/cheapest-flights-within-k-stops/) |
+| 12, 16 | [207 Course Schedule](https://leetcode.com/problems/course-schedule/) | 21 | [1334 Find the City](https://leetcode.com/problems/find-the-city-with-the-smallest-number-of-neighbors-at-a-threshold-distance/) |
+| 13 | [785 Is Graph Bipartite?](https://leetcode.com/problems/is-graph-bipartite/) | 22 | [684 Redundant Connection](https://leetcode.com/problems/redundant-connection/) |
+| 14 | [200 Number of Islands](https://leetcode.com/problems/number-of-islands/) | 23, 24 | [1584 Min Cost to Connect Points](https://leetcode.com/problems/min-cost-to-connect-all-points/) |
+| 15 | [1091 Shortest Path in Binary Matrix](https://leetcode.com/problems/shortest-path-in-binary-matrix/) | 25 | [1192 Critical Connections](https://leetcode.com/problems/critical-connections-in-a-network/) |
+
+## Frequently Asked Questions
+
+### Which graph algorithms should I learn first for interviews?
+
+Learn BFS, DFS, connected components, cycle detection, topological sort and Dijkstra, in that order. Number of Islands and Course Schedule use the first five and come up often. Add DSU next, then minimum spanning trees. Bridges and SCCs appear less often outside competitive programming.
+
+### Is DFS or BFS better for graph problems?
+
+Use BFS when the answer is a minimum number of steps in an unweighted graph. Use DFS when you need to explore, detect cycles or work with finish order. For plain reachability both take $O(V + E)$ time. The [DFS vs BFS comparison](/posts/dfs-vs-bfs/) covers memory and trade-offs.
+
+### Why does Dijkstra fail with negative weights?
+
+Dijkstra treats a vertex as final when it leaves the priority queue, which assumes that a longer route can never become cheaper later. A negative edge breaks that assumption. Use Bellman-Ford, which costs $O(V \cdot E)$ and also reports negative cycles.
+
+### What is the difference between Prim's and Kruskal's algorithms?
+
+Prim grows one connected tree and adds the cheapest edge leaving it. Kruskal sorts all edges and joins separate pieces, using DSU to avoid cycles. Both give a minimum spanning tree. Kruskal suits sparse graphs given as an edge list; the array version of Prim suits dense graphs.
+
+### How do I recognise a graph problem when no graph is mentioned?
+
+Look for states and moves between them. Cells of a grid, words that differ by a letter, courses with prerequisites and positions in a puzzle are all vertices. A legal move is an edge. "Minimum number of moves" then points to BFS.
+
+### How should I represent a graph in C++?
+
+Use `vector<vector<int>>` for an unweighted graph and `vector<vector<pair<int, int>>>` for a weighted one. Use a matrix for small dense graphs and a vector of edge structs for Kruskal or Bellman-Ford.
+
+## Conclusion and Next Steps
+
+Solve a graph problem in this order: name the vertices and edges, check for direction, weights and disconnected parts, then choose the algorithm from the table at the top. Problems 4 to 9 are the base. If you can write BFS, DFS and the component loop without looking, most of the intermediate section becomes a small change to code you know.
+
+1. **Next in the series:** [Graph Questions for University Exams](/posts/graph-questions-university-exams/) has written answers, dry runs, lab programs and viva questions.
+2. Revise the traversals in [What Are DFS and BFS?](/posts/what-is-dfs-and-bfs/) and [DFS vs BFS](/posts/dfs-vs-bfs/).
+3. See what happens inside the priority queue of Dijkstra and Prim in [Heap Data Structure](/posts/heap-data-structure/) and [Binary Heap in C++](/posts/binary-heap/).
+4. Practise recursion on simpler structures with the [tree interview questions](/posts/tree-interview-questions/) and [BST interview questions](/posts/bst-interview-questions/).
+
+The whole series is on the [Trees & Graphs topic hub](/topics/trees-graphs/).

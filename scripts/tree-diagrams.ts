@@ -23,6 +23,8 @@ import {
 } from "../src/utils/traversal.ts";
 import { bfsSteps, deepestPath, depths, dfsSteps, heights, recursionSteps, treeHeight } from "../src/utils/treeDepth.ts";
 import { buildSteps, extractSteps, finalArray, insertSteps, leftOf, parentOf, rightOf, sortSteps, violation, type HeapStep } from "../src/utils/heap.ts";
+import { nameOf, parseGraph, runGraph, type GraphAlgo, type WGraph } from "../src/utils/graphAlgo.ts";
+import * as GX from "../src/utils/graphExamples.ts";
 
 const C = {
   ink: "#1a1a1a",
@@ -823,6 +825,296 @@ const onPath = (s: Set<string>) => (a: number, b: number) => (s.has([a, b].sort(
         text(W - 14, y + 14, `after this level: depth = ${k + 1}`, { size: 12, fill: C.accentDark, weight: 600, anchor: "end" });
     }).join("");
     save(slug, "bfs-levels", compose([{ w: W, h: p.h, body: bands + `<g transform="translate(10,0)">${p.body}</g>` }], { title: "BFS: one full level per loop iteration, depth + 1 after each level" }));
+  }
+}
+
+// ---------- Graph interview questions & graph exam questions ----------
+{
+  type Ex = { edges: string; directed?: boolean; weighted?: boolean; pos: [number, number][] };
+  const load = (x: Ex): WGraph => {
+    const g = parseGraph(x.edges, !!x.directed, !!x.weighted);
+    if (typeof g === "string") throw new Error(g);
+    assert.equal(g.n, x.pos.length);
+    return g;
+  };
+  const end = (x: Ex, a: GraphAlgo, s = 0, t = x.pos.length - 1) => runGraph(load(x), a, s, t).at(-1)!;
+  interface GOpts {
+    used?: number[];
+    faded?: number[];
+    cut?: number[];
+    style?: (i: number) => Style | undefined;
+    under?: (i: number) => string | undefined;
+    fill?: (i: number) => string | undefined;
+    sx?: number;
+    sy?: number;
+    behind?: (P: [number, number][]) => string;
+  }
+  /** Any WGraph: arrows for directed edges, numbers for weighted ones. */
+  const gp = (x: Ex, caption: string | undefined, o: GOpts = {}): Panel => {
+    const g = load(x);
+    const P = x.pos.map(([a, b]) => [40 + a * (o.sx ?? 92), 44 + b * (o.sy ?? 74)] as [number, number]);
+    let body = o.behind?.(P) ?? "";
+    g.edges.forEach(([u, v, w], e) => {
+      const [x1, y1] = P[u];
+      const [x2, y2] = P[v];
+      const d = Math.hypot(x2 - x1, y2 - y1);
+      const [dx, dy] = [(x2 - x1) / d, (y2 - y1) / d];
+      const on = o.used?.includes(e);
+      const col = on ? C.accent : o.cut?.includes(e) ? C.red : o.faded?.includes(e) ? "#d1d5db" : C.edge;
+      const tip = g.directed ? 9 : 0;
+      const [ax, ay, bx, by] = [x1 + dx * R, y1 + dy * R, x2 - dx * (R + tip), y2 - dy * (R + tip)];
+      body += `<line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="${col}" stroke-width="${on || o.cut?.includes(e) ? 4 : 2}"${o.faded?.includes(e) || o.cut?.includes(e) ? ' stroke-dasharray="5 4"' : ""}/>`;
+      if (g.directed) {
+        const [tx, ty] = [bx + dx * 8, by + dy * 8];
+        const q = (s: number) => `${(bx - dx * 3 - s * dy * 6).toFixed(1)},${(by - dy * 3 + s * dx * 6).toFixed(1)}`;
+        body += `<polygon points="${tx.toFixed(1)},${ty.toFixed(1)} ${q(1)} ${q(-1)}" fill="${col}"/>`;
+      }
+      if (g.weighted) {
+        const [mx, my] = [ax + (bx - ax) * 0.42 - dy * 16, ay + (by - ay) * 0.42 + dx * 16];
+        body += `<rect x="${mx - 10}" y="${my - 9}" width="20" height="18" rx="4" fill="#fff"/>` + text(mx, my + 5, String(w), { size: 14, weight: 700, fill: on ? C.accentDark : C.ink });
+      }
+    });
+    let ns = scene(P.map(([a, b], i) => ({ x: a, y: b, label: nameOf(g, i), style: o.style?.(i) })), []);
+    if (o.fill) P.forEach(([a, b], i) => {
+      const f = o.fill!(i);
+      if (f) ns += `<circle cx="${a}" cy="${b}" r="${R}" fill="${f}" stroke="${C.ink}" stroke-width="2.5"/>${text(a, b + 5, nameOf(g, i), { size: 15, weight: 600 })}`;
+    });
+    P.forEach(([a, b], i) => {
+      const u = o.under?.(i);
+      if (u) ns += `<rect x="${a - u.length * 3.6 - 4}" y="${b + R + 3}" width="${u.length * 7.2 + 8}" height="16" rx="4" fill="#fff"/>` + text(a, b + R + 15, u, { size: 12, weight: 700, fill: C.accentDark });
+    });
+    return { w: Math.max(...P.map(p => p[0])) + 40, h: Math.max(...P.map(p => p[1])) + (o.under ? 52 : 40), body: body + ns, caption };
+  };
+  const rest = (x: Ex, used: number[]) => load(x).edges.map((_, i) => i).filter(i => !used.includes(i));
+  const grid = (rows: string[], size: number, cell: (r: number, c: number, ch: string) => { fill: string; t?: string; col?: string }): Panel => ({
+    w: rows[0].length * size + 20,
+    h: rows.length * size + 20,
+    body: rows.map((row, r) => [...row].map((ch, c) => {
+      const k = cell(r, c, ch);
+      return `<rect x="${10 + c * size}" y="${10 + r * size}" width="${size}" height="${size}" fill="${k.fill}" stroke="${C.ink}" stroke-width="1.5"/>` +
+        (k.t ? text(10 + c * size + size / 2, 10 + r * size + size / 2 + 5, k.t, { size: 14, weight: 700, fill: k.col }) : "");
+    }).join("")).join(""),
+  });
+  const tableText = (rows: string[][], colW: number[], caption?: string, hot?: (r: number, c: number) => boolean): Panel => {
+    const X = colW.map((_, i) => 10 + colW.slice(0, i).reduce((a, b) => a + b, 0));
+    return {
+      w: colW.reduce((a, b) => a + b, 0) + 20,
+      h: rows.length * 28 + 20,
+      caption,
+      body: rows.map((row, r) => row.map((t, c) =>
+        `<rect x="${X[c]}" y="${10 + r * 28}" width="${colW[c]}" height="28" fill="${hot?.(r, c) ? C.soft : r === 0 || c === 0 ? "#f3f4f6" : "#fff"}" stroke="#9ca3af"/>` +
+        text(X[c] + colW[c] / 2, 10 + r * 28 + 19, t, { size: 13.5, weight: r === 0 || c === 0 || hot?.(r, c) ? 700 : 500 })).join("")).join(""),
+    };
+  };
+  const matrixTable = (x: Ex, caption: string) => {
+    const t = end(x, "matrix").table!;
+    return tableText([t.head, ...t.rows], t.head.map(() => 30), caption, (r, c) => r > 0 && c > 0 && t.rows[r - 1][c] !== "0");
+  };
+  const listTable = (x: Ex, caption: string) => {
+    const t = end(x, "list").table!;
+    return tableText(t.rows, [34, Math.max(...t.rows.map(r => r[1].length)) * 7.4 + 24], caption);
+  };
+
+  // Shared small shapes.
+  const sq: [number, number][] = [[0, 0], [1.1, 0], [0, 1.1], [1.1, 1.1]];
+  const small = { sx: 90, sy: 78 };
+  const four = (edges: string, more: Partial<Ex> = {}): Ex => ({ edges, pos: sq, ...more });
+
+  const iq = "graph-interview-questions";
+  const ex = "graph-questions-university-exams";
+
+  save(iq, "graph-types", compose([
+    gp(four("0-1, 0-2, 1-3, 2-3"), "Undirected, cyclic", small),
+    gp(four("0->1, 0->2, 1->3, 2->3", { directed: true }), "Directed, acyclic (DAG)", small),
+    gp(four("0-1:5, 0-2:2, 1-3:1, 2-3:7", { weighted: true }), "Weighted", small),
+    gp(four("0-1, 2-3"), "Disconnected, acyclic", small),
+  ], { cols: 2, title: "Four small graphs, four sets of properties" }));
+
+  const A = GX.GRAPH_A;
+  const compFill = (x: Ex) => {
+    const b = end(x, "components").badges;
+    return (i: number) => ({ C1: C.soft, C2: "#dbeafe", C3: "#fef3c7" })[b[i]];
+  };
+  save(iq, "example-graph", compose([gp(A, undefined)], { title: "Graph A: 9 vertices, 8 edges, 3 components" }));
+  save(iq, "adjacency-list-vs-matrix", compose([listTable(A, "Adjacency list: 2E = 16 entries"), matrixTable(A, "Adjacency matrix: V² = 81 cells")], { title: "Graph A stored two ways" }));
+  save(iq, "connected-components", compose([gp(A, undefined, { fill: compFill(A) })], { title: "Each new DFS start colours one component" }));
+
+  {
+    const p = end(A, "path", 0, 5);
+    assert.match(p.note, /0 → 1 → 3 → 5, 3 edges/);
+    const b = end(A, "bfs").badges;
+    save(iq, "bfs-shortest-path", compose([gp(A, undefined, { used: p.used, style: i => ([0, 1, 3, 5].includes(i) ? "visited" : undefined), under: i => (b[i] ? b[i].replace("d=", "dist ") : "unreached") })], { title: "BFS distances from 0 and the path 0 → 1 → 3 → 5" }));
+  }
+  {
+    const u = end(A, "cycle");
+    const d = end(GX.GRAPH_CYCLE, "cycle");
+    assert.match(u.note, /0 – 1 – 3 – 2 – 0/);
+    assert.match(d.note, /2 → 4 → 5 → 2/);
+    save(iq, "cycle-detection", compose([
+      gp(A, "Undirected: 2 meets visited 0, not its parent", { used: u.used, sx: 74 }),
+      gp(GX.GRAPH_CYCLE, "Directed: 5 → 2 hits a gray vertex", { used: d.used, under: i => d.badges[i], sx: 96, sy: 80 }),
+    ], { title: "Two different rules for finding a cycle" }));
+  }
+  save(iq, "bipartite-graph", compose([
+    gp({ edges: "0-3, 0-4, 1-3, 1-5, 2-4, 2-5", pos: [[0, 0], [1.2, 0], [2.4, 0], [0, 1.6], [1.2, 1.6], [2.4, 1.6]] }, "Bipartite: a 6-cycle", { fill: i => (i < 3 ? C.soft : "#fef3c7") }),
+    gp({ edges: "0-1, 1-2, 0-2", pos: [[0, 1.4], [0.8, 0], [1.6, 1.4]] }, "Not bipartite: odd cycle", { fill: i => [C.soft, "#fef3c7", C.redSoft][i], cut: [1] }),
+  ], { title: "Two colours are enough only without odd cycles" }));
+
+  {
+    const rows = ["11000", "11001", "00100", "00011"];
+    const id = rows.map(r => [...r].map(() => 0));
+    let k = 0;
+    const flood = (r: number, c: number): void => {
+      if (rows[r]?.[c] !== "1" || id[r][c]) return;
+      id[r][c] = k;
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) flood(r + a, c + b);
+    };
+    rows.forEach((row, r) => [...row].forEach((ch, c) => ch === "1" && !id[r][c] && (k++, flood(r, c))));
+    assert.equal(k, 4);
+    save(iq, "number-of-islands", compose([grid(rows, 46, (r, c, ch) => ({ fill: ch === "1" ? [C.soft, "#fef3c7", "#ede9fe", "#fee2e2"][id[r][c] - 1] : "#e0f2fe", t: ch === "1" ? `#${id[r][c]}` : "" }))], { title: "4 islands (diagonals do not join)" }));
+  }
+  {
+    const rows = [".#...", ".#.#.", "...#.", ".###.", ".#..."];
+    const dist = rows.map(r => [...r].map(() => -1));
+    const q: [number, number][] = [[0, 0]];
+    dist[0][0] = 0;
+    for (const [r, c] of q)
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]])
+        if (rows[r + a]?.[c + b] === "." && dist[r + a][c + b] < 0) {
+          dist[r + a][c + b] = dist[r][c] + 1;
+          q.push([r + a, c + b]);
+        }
+    assert.equal(dist[4][4], 12);
+    const path = new Set<string>();
+    let [r, c] = [4, 4];
+    while (dist[r][c] > 0) {
+      path.add(`${r},${c}`);
+      [r, c] = [[r + 1, c], [r - 1, c], [r, c + 1], [r, c - 1]].find(([a, b]) => dist[a]?.[b] === dist[r][c] - 1) as [number, number];
+    }
+    path.add("0,0");
+    save(iq, "grid-shortest-path", compose([grid(rows, 46, (y, x, ch) => ({ fill: ch === "#" ? "#374151" : path.has(`${y},${x}`) ? C.soft : "#fff", t: ch === "#" ? "" : String(dist[y][x]) }))], { title: "BFS distance of every open cell" }));
+  }
+  {
+    const o = end(GX.GRAPH_DAG, "topo");
+    assert.equal(o.done.join(" "), "2 5 0 3 4 1");
+    save(iq, "topological-sort", compose([gp(GX.GRAPH_DAG, "One valid order: 2, 5, 0, 3, 4, 1", { under: i => `#${o.done.indexOf(i) + 1}` })], { title: "Topological order: each arrow points forward" }));
+    const sem: Record<number, number> = { 2: 1, 5: 1, 0: 2, 3: 2, 4: 3, 1: 4 };
+    save(iq, "course-schedule", compose([gp({ ...GX.GRAPH_DAG, pos: [[1.4, 0], [4.2, 0.8], [0, 0], [1.4, 1.6], [2.8, 0.8], [0, 1.6]] }, undefined, {
+      behind: P => [1, 2, 3, 4].map(s => {
+        const x = P[Number(Object.keys(sem).find(k => sem[Number(k)] === s))][0];
+        return `<rect x="${x - 34}" y="4" width="68" height="216" rx="10" fill="${s % 2 ? "#f0fdf4" : "#f3f4f6"}"/>` + text(x, 208, `Sem ${s}`, { size: 12.5, weight: 700, fill: C.accentDark });
+      }).join(""),
+    })].map(p => ({ ...p, h: 226 })), { title: "Course plan: 4 semesters" }));
+  }
+  {
+    const words = ["cold", "cord", "card", "word", "ward", "warm", "worm"];
+    const pos: [number, number][] = [[0, 1], [1.2, 1], [2.4, 0], [2.4, 2], [3.6, 1], [4.8, 1], [3.6, 2]];
+    const P = pos.map(([a, b]) => [50 + a * 92, 40 + b * 66] as [number, number]);
+    const near = (a: string, b: string) => [...a].filter((ch, i) => ch !== b[i]).length === 1;
+    const path = ["cold", "cord", "card", "ward", "warm"];
+    let body = "";
+    words.forEach((a, i) => words.forEach((b, j) => {
+      if (i >= j || !near(a, b)) return;
+      const on = Math.abs(path.indexOf(a) - path.indexOf(b)) === 1 && path.includes(a) && path.includes(b);
+      body += `<line x1="${P[i][0]}" y1="${P[i][1]}" x2="${P[j][0]}" y2="${P[j][1]}" stroke="${on ? C.accent : C.edge}" stroke-width="${on ? 4 : 2}"/>`;
+    }));
+    words.forEach((w, i) => (body += `<rect x="${P[i][0] - 28}" y="${P[i][1] - 16}" width="56" height="32" rx="8" fill="${path.includes(w) ? C.soft : "#fff"}" stroke="${path.includes(w) ? C.accent : C.ink}" stroke-width="2"/>${text(P[i][0], P[i][1] + 5, w, { size: 14.5, weight: 600 })}`));
+    save(iq, "word-ladder", compose([{ w: 545, h: 210, body }], { title: "Words are vertices; one-letter changes are edges" }));
+  }
+  {
+    const W = GX.GRAPH_WEIGHTED;
+    const d = runGraph(load(W), "dijkstra", 0, 0).at(-1)!;
+    assert.deepEqual(d.badges, ["0", "3", "1", "8", "11", "15"]);
+    assert.match(end(W, "dijkstra", 0, 5).note, /0 → 2 → 1 → 3 → 5, total 15/);
+    save(iq, "dijkstra-shortest-path-tree", compose([gp(W, undefined, { used: d.used, under: i => `dist ${d.badges[i]}` })], { title: "Dijkstra from 0: shortest path tree" }));
+    const k = end(W, "kruskal");
+    assert.match(k.note, /MST weight = 17/);
+    assert.deepEqual([...k.used].sort(), [...end(W, "prim").used].sort());
+    save(iq, "minimum-spanning-tree", compose([gp(W, "MST: total weight 17", { used: k.used, faded: rest(W, k.used), sx: 84 }), gp(W, "Shortest path tree from 0", { used: d.used, faded: rest(W, d.used), sx: 84 })], { title: "An MST is not a shortest path tree" }));
+  }
+  {
+    const B = GX.GRAPH_BRIDGES;
+    const g = load(B);
+    const comps = (dropV: number, dropE: number) => {
+      const root = Array.from({ length: g.n }, (_, i) => i);
+      const f = (x: number): number => (root[x] === x ? x : f(root[x]));
+      g.edges.forEach(([u, v], i) => i !== dropE && u !== dropV && v !== dropV && (root[f(u)] = f(v)));
+      return root.filter((_, i) => i !== dropV && f(i) === i).length;
+    };
+    const bridges = g.edges.map((_, i) => i).filter(i => comps(-1, i) > 1);
+    const cuts = Array.from({ length: g.n }, (_, i) => i).filter(v => comps(v, -1) > 1);
+    assert.deepEqual(bridges.map(i => g.edges[i].slice(0, 2).join("-")), ["1-3", "5-6"]);
+    assert.deepEqual(cuts, [1, 3, 5]);
+    save(iq, "bridges-articulation-points", compose([gp(B, "Red dashed edges: bridges. Green vertices: articulation points", { cut: bridges, style: i => (cuts.includes(i) ? "current" : undefined) })], { title: "Single points of failure" }));
+  }
+  save(iq, "strongly-connected-components", compose([gp(GX.GRAPH_SCC, undefined, { fill: i => (i < 3 ? C.soft : i < 6 ? "#fef3c7" : "#dbeafe") })], { title: "Three strongly connected components" }));
+  {
+    const nodes = (P: [number, number][], hot: number[] = []) => P.map(([x, y], i) => ({ x, y, label: String(i), style: (hot.includes(i) ? "visited" : undefined) as Style | undefined }));
+    const P1: [number, number][] = [[40, 40], [40, 110], [120, 40], [120, 110], [200, 40]];
+    const P2: [number, number][] = [[80, 40], [40, 110], [120, 110], [120, 180], [200, 40]];
+    const e = (P: [number, number][], prs: [number, number][]): SEdge[] => prs.map(([a, b]) => ({ a: P[a], b: P[b] }));
+    save(iq, "disjoint-set-union", compose([
+      { w: 240, h: 210, body: scene(nodes(P1, [0, 2]), e(P1, [[0, 1], [2, 3]])), caption: "After unite(0,1), unite(2,3)" },
+      { w: 240, h: 210, body: scene(nodes(P2, [0]), e(P2, [[0, 1], [0, 2], [2, 3]])), caption: "unite(1,3): root 2 joins root 0" },
+    ], { title: "DSU stores each set as a tree with a root" }));
+  }
+
+  // ----- Exam article -----
+  save(ex, "exam-graphs", compose([
+    gp(GX.EXAM_GRAPH, "G1: undirected", { sx: 86 }),
+    gp(GX.EXAM_DIGRAPH, "G2: directed", { sx: 78 }),
+    gp(GX.EXAM_FOREST, "G3: undirected", { sx: 74 }),
+    gp(GX.EXAM_WEIGHTED, "G4: weighted", { sx: 92 }),
+  ], { cols: 2, sketch: true, title: "The four exam graphs" }));
+  save(ex, "graph-types", compose([
+    gp(four("A-B, A-C, B-D, C-D"), "Undirected", small),
+    gp(four("A->B, A->C, B->D, C->D", { directed: true }), "Directed", small),
+    gp(four("A-B:5, A-C:2, B-D:1, C-D:7", { weighted: true }), "Weighted", small),
+    gp(four("A-B, A-C, B-C, C-D"), "Cyclic (A–B–C–A)", { ...small, used: [0, 1, 2] }),
+    gp(four("A-B, A-C, C-D"), "Acyclic and connected: a tree", small),
+    gp(four("A-B, C-D"), "Disconnected", small),
+  ], { cols: 3, title: "Types of graphs" }));
+  {
+    const multi = gp(four("A-B, A-C, B-D"), "Multigraph (not simple)", small);
+    // Parallel A–C edges and a loop at D.
+    const [ax, ay, cy] = [40, 44, 44 + 1.1 * 78];
+    const dx = 40 + 99;
+    multi.body = `<path d="M${ax - 8} ${ay + 17}Q${ax - 34} ${(ay + cy) / 2} ${ax - 8} ${cy - 17}" fill="none" stroke="${C.accent}" stroke-width="3"/>` +
+      `<path d="M${dx + 14} ${cy - 13}C${dx + 46} ${cy - 40} ${dx + 46} ${cy + 40} ${dx + 14} ${cy + 13}" fill="none" stroke="${C.accent}" stroke-width="3"/>` + multi.body;
+    multi.w += 20;
+    save(ex, "special-graphs", compose([
+      gp(four("A-B, A-C, A-D, B-C, B-D, C-D"), "Complete graph K4: 6 edges", small),
+      gp({ edges: "A-D, A-E, B-D, B-E, C-D, C-E", pos: [[0, 0], [1, 0], [2, 0], [0.5, 1.2], [1.5, 1.2]] }, "Complete bipartite K3,2", { fill: i => (i < 3 ? C.soft : "#fef3c7"), sx: 74 }),
+      gp(four("A->B, A->C, B->D, C->D, A->D", { directed: true }), "DAG: no directed cycle", small),
+      multi,
+    ], { cols: 2, title: "Special graphs in exam definitions" }));
+  }
+  save(ex, "adjacency-list-vs-matrix", compose([gp(GX.EXAM_GRAPH, "G1", { sx: 74 }), listTable(GX.EXAM_GRAPH, "Adjacency list"), matrixTable(GX.EXAM_GRAPH, "Adjacency matrix")], { title: "Representing G1" }));
+  {
+    const b = end(GX.EXAM_GRAPH, "bfs");
+    const d = end(GX.EXAM_GRAPH, "dfs");
+    assert.equal(b.done.join(""), "013245"); // A B D C E F
+    assert.match(d.note, /A B C E D F/);
+    save(ex, "bfs-dfs-trees", compose([
+      gp(GX.EXAM_GRAPH, "BFS tree: A B D C E F", { used: b.used, faded: rest(GX.EXAM_GRAPH, b.used), under: i => b.badges[i].replace("d=", "level "), sx: 86, sy: 80 }),
+      gp(GX.EXAM_GRAPH, "DFS tree: A B C E D F", { used: d.used, faded: rest(GX.EXAM_GRAPH, d.used), under: i => `visit ${d.badges[i]}`, sx: 86, sy: 80 }),
+    ], { title: "BFS and DFS spanning trees of G1 from A" }));
+  }
+  save(ex, "connected-components", compose([gp(GX.EXAM_FOREST, undefined, { fill: compFill(GX.EXAM_FOREST) })], { title: "G3 has three connected components" }));
+  {
+    const o = end(GX.EXAM_DIGRAPH, "topo");
+    assert.equal(o.done.map(i => "ABCDEF"[i]).join(" "), "E A B F C D");
+    save(ex, "topological-sort", compose([gp(GX.EXAM_DIGRAPH, "Order: E, A, B, F, C, D", { under: i => `#${o.done.indexOf(i) + 1}` })], { title: "Topological order of G2" }));
+  }
+  {
+    const W = GX.EXAM_WEIGHTED;
+    const d = runGraph(load(W), "dijkstra", 0, 0).at(-1)!;
+    assert.deepEqual(d.badges, ["0", "2", "4", "8", "9"]);
+    const k = end(W, "kruskal");
+    assert.match(k.note, /MST weight = 11/);
+    assert.deepEqual([...k.used].sort(), [...end(W, "prim").used].sort());
+    save(ex, "dijkstra", compose([gp(W, "Final distances from A", { used: d.used, faded: rest(W, d.used), under: i => `dist ${d.badges[i]}` })], { title: "Dijkstra on G4" }));
+    save(ex, "minimum-spanning-tree", compose([gp(W, "G4"), gp(W, "MST: 1 + 2 + 3 + 5 = 11", { used: k.used, faded: rest(W, k.used) })], { title: "A graph and its minimum spanning tree" }));
   }
 }
 
