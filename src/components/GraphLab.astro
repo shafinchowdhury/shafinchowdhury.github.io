@@ -1,0 +1,683 @@
+---
+// Interactive graph algorithm player for articles (.mdx). All states come from
+// src/utils/graphAlgo.ts; this component only draws and replays its steps.
+import { parseGraph, type GraphAlgo } from "@/utils/graphAlgo";
+
+type Props = {
+  /** One tab per algorithm; all of them share the same graph. */
+  algos: GraphAlgo[];
+  /** "0-1, 0-2" / "0->1" / "0-1:4" (weighted) / "A-B". A lone "7" is an isolated vertex. */
+  edges: string;
+  directed?: boolean;
+  weighted?: boolean;
+  start?: number;
+  target?: number;
+  /** Vertex positions in any units; custom graphs fall back to a circle. */
+  pos?: [number, number][];
+  caption: string;
+};
+const {
+  algos,
+  edges,
+  directed = false,
+  weighted = false,
+  start = 0,
+  target,
+  pos,
+  caption,
+} = Astro.props;
+
+const parsed = parseGraph(edges, directed, weighted);
+if (typeof parsed === "string") throw new Error(`GraphLab: ${parsed}`);
+
+const NAMES: Record<GraphAlgo, string> = {
+  bfs: "BFS",
+  dfs: "DFS",
+  path: "Shortest path (BFS)",
+  components: "Connected components",
+  cycle: "Cycle detection",
+  topo: "Topological sort",
+  dijkstra: "Dijkstra",
+  kruskal: "Kruskal",
+  prim: "Prim",
+  degree: directed ? "In-degree and out-degree" : "Degree",
+  matrix: "Adjacency matrix",
+  list: "Adjacency list",
+};
+const id = `gl-${algos.join("-")}-${edges.replace(/[^\w]+/g, "_")}`;
+const hasStart = algos.some(a =>
+  ["bfs", "dfs", "path", "dijkstra", "prim"].includes(a)
+);
+const hasTarget = algos.some(a => a === "path" || a === "dijkstra");
+// Degree and representation players only highlight edges.
+const hasStates = algos.some(a => !["degree", "matrix", "list"].includes(a));
+const example = weighted ? "0-1:4" : directed ? "0->1" : "0-1";
+---
+
+<figure
+  class="graph-lab not-prose"
+  data-graph-lab={JSON.stringify({
+    algos,
+    edges,
+    directed,
+    weighted,
+    start,
+    target: target ?? parsed.n - 1,
+    pos,
+  })}
+>
+  <div class="gl-row" role="group" aria-label="Algorithm">
+    {
+      algos.map((a, i) => (
+        <button type="button" data-algo={a} aria-pressed={i === 0}>
+          {NAMES[a]}
+        </button>
+      ))
+    }
+  </div>
+
+  <div class="gl-stage">
+    <svg viewBox="0 0 480 300" role="img" aria-label={caption}></svg>
+    <div class="gl-table" hidden></div>
+  </div>
+  {
+    hasStates && (
+      <ul class="gl-legend" aria-label="Colour key">
+        <li>
+          <i class="current" />
+          Current
+        </li>
+        <li>
+          <i class="waiting" />
+          Waiting
+        </li>
+        <li>
+          <i class="done" />
+          Finished
+        </li>
+        <li>
+          <i />
+          Unvisited
+        </li>
+      </ul>
+    )
+  }
+
+  <div class="gl-row">
+    <button type="button" data-act="reset">Reset</button>
+    <button type="button" data-act="prev">◀ Prev</button>
+    <button type="button" data-act="play">▶ Play</button>
+    <button type="button" data-act="next">Next ▶</button>
+    <span class="gl-count"></span>
+  </div>
+  <p class="gl-note" aria-live="polite"></p>
+  <dl></dl>
+
+  <details>
+    <summary>Try your own graph</summary>
+    <form class="gl-row">
+      <label for={`${id}-e`}>Edges</label>
+      <input
+        id={`${id}-e`}
+        name="edges"
+        type="text"
+        value={edges}
+        autocomplete="off"
+        spellcheck="false"
+        aria-describedby={`${id}-help`}
+      />
+      {
+        hasStart && (
+          <>
+            <label for={`${id}-s`}>Start</label>
+            <input id={`${id}-s`} name="start" type="text" maxlength="1" />
+          </>
+        )
+      }
+      {
+        hasTarget && (
+          <>
+            <label for={`${id}-t`}>Target</label>
+            <input id={`${id}-t`} name="target" type="text" maxlength="1" />
+          </>
+        )
+      }
+      <button type="submit">Draw graph</button>
+      <button type="button" data-act="example">Restore example</button>
+      <small id={`${id}-help`}>
+        Separate edges with commas, for example <code>{example}</code>. Use
+        vertices 0 to 9 or A to J. A vertex on its own adds an isolated vertex.
+      </small>
+      <p class="gl-error" role="alert"></p>
+    </form>
+  </details>
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<style is:global>
+  .graph-lab {
+    margin: 1.75rem 0;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: color-mix(in srgb, var(--muted) 35%, transparent);
+    color: var(--foreground);
+    font-size: 0.9rem;
+  }
+  .graph-lab button,
+  .graph-lab input {
+    border: 1px solid var(--border);
+    border-radius: 0.4rem;
+    padding: 0.3rem 0.65rem;
+    background: var(--background);
+    color: var(--foreground);
+    font: inherit;
+  }
+  .graph-lab button {
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .graph-lab button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .graph-lab button[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--background);
+  }
+  .graph-lab :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .graph-lab .gl-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+    justify-content: center;
+  }
+  .graph-lab .gl-stage {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: center;
+    margin: 0.75rem 0 0.25rem;
+  }
+  .graph-lab svg {
+    display: block;
+    flex: 1 1 300px;
+    min-width: 0;
+    max-width: 520px;
+    height: auto;
+    aspect-ratio: 480 / 300;
+  }
+  .graph-lab svg line {
+    stroke: var(--muted-foreground);
+    stroke-width: 2;
+  }
+  .graph-lab svg path {
+    fill: var(--muted-foreground);
+  }
+  .graph-lab svg .used line {
+    stroke: var(--accent);
+    stroke-width: 3.5;
+  }
+  .graph-lab svg .used path {
+    fill: var(--accent);
+  }
+  .graph-lab svg .dropped line {
+    stroke-dasharray: 3 5;
+    opacity: 0.5;
+  }
+  .graph-lab svg .active line {
+    stroke: var(--foreground);
+    stroke-width: 5;
+  }
+  .graph-lab svg .active path {
+    fill: var(--foreground);
+  }
+  .graph-lab svg circle {
+    fill: var(--background);
+    stroke: var(--foreground);
+    stroke-width: 2;
+    transition: fill 0.2s;
+  }
+  .graph-lab svg .waiting circle {
+    stroke: var(--accent);
+    stroke-width: 3;
+    stroke-dasharray: 4 3;
+  }
+  .graph-lab svg .done circle {
+    fill: var(--muted);
+    stroke: var(--accent);
+    stroke-width: 3;
+  }
+  .graph-lab svg .current circle {
+    fill: var(--accent);
+    stroke: var(--accent);
+    stroke-dasharray: none;
+  }
+  .graph-lab svg text {
+    fill: var(--foreground);
+    font-weight: 600;
+    font-size: 15px;
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+  .graph-lab svg .current text {
+    fill: var(--background);
+  }
+  .graph-lab svg text.tag {
+    font-size: 12.5px;
+    paint-order: stroke;
+    stroke: var(--background);
+    stroke-width: 5px;
+    stroke-linejoin: round;
+  }
+  .graph-lab svg text.weight {
+    font-size: 14px;
+  }
+  .graph-lab .gl-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.9rem;
+    justify-content: center;
+    margin: 0 0 0.75rem;
+    padding: 0;
+    list-style: none;
+    color: var(--muted-foreground);
+    font-size: 0.78rem;
+  }
+  .graph-lab .gl-legend li {
+    display: flex;
+    gap: 0.35rem;
+    align-items: center;
+  }
+  .graph-lab .gl-legend i {
+    width: 0.85rem;
+    height: 0.85rem;
+    border: 2px solid var(--foreground);
+    border-radius: 50%;
+    background: var(--background);
+  }
+  .graph-lab .gl-legend .current {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+  .graph-lab .gl-legend .waiting {
+    border: 2px dashed var(--accent);
+  }
+  .graph-lab .gl-legend .done {
+    border-color: var(--accent);
+    background: var(--muted);
+  }
+  .graph-lab .gl-table {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .graph-lab table {
+    border-collapse: collapse;
+    font-family: var(--font-google-sans-code), monospace;
+    font-size: 0.85rem;
+  }
+  .graph-lab th,
+  .graph-lab td {
+    border: 1px solid var(--border);
+    padding: 0.2rem 0.5rem;
+    text-align: center;
+  }
+  .graph-lab th {
+    background: var(--muted);
+  }
+  .graph-lab td.hot {
+    background: var(--accent);
+    color: var(--background);
+    font-weight: 700;
+  }
+  .graph-lab .gl-count {
+    min-width: 4.5rem;
+    text-align: center;
+    color: var(--muted-foreground);
+  }
+  .graph-lab .gl-note {
+    min-height: 3em;
+    margin: 0.6rem 0;
+    text-align: center;
+    font-weight: 500;
+  }
+  .graph-lab dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.3rem 0.75rem;
+    margin: 0 0 0.75rem;
+  }
+  .graph-lab dt {
+    font-weight: 600;
+  }
+  .graph-lab dd {
+    margin: 0;
+    font-family: var(--font-google-sans-code), monospace;
+    overflow-wrap: anywhere;
+  }
+  .graph-lab details {
+    display: block;
+    width: 100%;
+    border-top: 1px solid var(--border);
+    padding-top: 0.6rem;
+  }
+  .graph-lab summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .graph-lab form {
+    margin-top: 0.6rem;
+  }
+  .graph-lab label {
+    font-weight: 600;
+  }
+  .graph-lab input {
+    width: 3rem;
+  }
+  .graph-lab input[name="edges"] {
+    flex: 1 1 14rem;
+    min-width: 0;
+  }
+  .graph-lab small {
+    flex-basis: 100%;
+    text-align: center;
+    color: var(--muted-foreground);
+  }
+  .graph-lab .gl-error {
+    flex-basis: 100%;
+    margin: 0;
+    text-align: center;
+    font-weight: 600;
+  }
+  .graph-lab .gl-error:empty {
+    display: none;
+  }
+  .graph-lab figcaption {
+    margin-top: 0.75rem;
+    color: var(--muted-foreground);
+    font-size: 0.8rem;
+    text-align: center;
+  }
+  @media (max-width: 480px) {
+    .graph-lab dl {
+      grid-template-columns: 1fr;
+      gap: 0.1rem;
+    }
+    .graph-lab dd {
+      margin-bottom: 0.4rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .graph-lab * {
+      transition: none !important;
+    }
+  }
+</style>
+
+<script>
+  import {
+    nameOf,
+    parseGraph,
+    parseVertex,
+    runGraph,
+    type GraphAlgo,
+    type GraphStep,
+    type WGraph,
+  } from "@/utils/graphAlgo";
+
+  const NS = "http://www.w3.org/2000/svg";
+  const R = 18;
+  type Point = [number, number];
+
+  const el = (name: string, attrs: Record<string, string | number>) => {
+    const node = document.createElementNS(NS, name);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+    return node;
+  };
+
+  /** No edge can pass through a third vertex when all vertices sit on an ellipse. */
+  const circle = (n: number): Point[] =>
+    Array.from({ length: n }, (_, i) => {
+      const t = (2 * Math.PI * i) / n - Math.PI / 2;
+      return [240 + 195 * Math.cos(t), 158 + 108 * Math.sin(t)];
+    });
+  /** Scale article coordinates into the drawing area. */
+  function fit(pos: Point[]): Point[] {
+    const xs = pos.map(p => p[0]);
+    const ys = pos.map(p => p[1]);
+    const map = (v: number, all: number[], lo: number, hi: number) => {
+      const [a, b] = [Math.min(...all), Math.max(...all)];
+      return a === b ? (lo + hi) / 2 : lo + ((v - a) / (b - a)) * (hi - lo);
+    };
+    return pos.map(([x, y]) => [map(x, xs, 40, 440), map(y, ys, 48, 272)]);
+  }
+
+  function init(root: HTMLElement) {
+    if (root.dataset.ready) return;
+    root.dataset.ready = "1";
+    const cfg = JSON.parse(root.dataset.graphLab as string) as {
+      algos: GraphAlgo[];
+      edges: string;
+      directed: boolean;
+      weighted: boolean;
+      start: number;
+      target: number;
+      pos?: Point[];
+    };
+    const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+    const svg = $<SVGSVGElement>("svg");
+    const form = $<HTMLFormElement>("form");
+    const field = (name: string) =>
+      form.querySelector<HTMLInputElement>(`[name="${name}"]`);
+    const playBtn = $<HTMLButtonElement>('[data-act="play"]');
+
+    let algo = cfg.algos[0];
+    let g: WGraph;
+    let points: Point[] = [];
+    let start = 0;
+    let target = 0;
+    let steps: GraphStep[] = [];
+    let at = 0;
+    let timer: number | undefined;
+    let vertexEls: Element[] = [];
+    let edgeEls: Element[] = [];
+
+    function draw() {
+      svg.replaceChildren();
+      edgeEls = g.edges.map(([u, v, w]) => {
+        const group = el("g", {});
+        let [x1, y1] = points[u];
+        let [x2, y2] = points[v];
+        const d = Math.hypot(x2 - x1, y2 - y1) || 1;
+        const [dx, dy] = [(x2 - x1) / d, (y2 - y1) / d];
+        // Two opposite directed edges would overlap, so shift each to its right.
+        const both = g.directed && g.edges.some(e => e[0] === v && e[1] === u);
+        const off = both ? 6 : 0;
+        x1 += dx * R - dy * off;
+        y1 += dy * R + dx * off;
+        x2 -= dx * (R + (g.directed ? 8 : 0)) + dy * off;
+        y2 -= dy * (R + (g.directed ? 8 : 0)) - dx * off;
+        group.append(el("line", { x1, y1, x2, y2 }));
+        if (g.directed) {
+          const [tx, ty] = [x2 + dx * 8, y2 + dy * 8];
+          group.append(
+            el("path", {
+              d: `M${tx} ${ty}L${x2 - dx * 3 - dy * 6} ${y2 - dy * 3 + dx * 6}L${x2 - dx * 3 + dy * 6} ${y2 - dy * 3 - dx * 6}Z`,
+            })
+          );
+        }
+        if (g.weighted) {
+          // Off-centre, so labels of crossing edges do not land on each other.
+          const t = el("text", {
+            x: x1 + (x2 - x1) * 0.42 - dy * 11,
+            y: y1 + (y2 - y1) * 0.42 + dx * 11,
+            class: "tag weight",
+          });
+          t.textContent = String(w);
+          group.append(t);
+        }
+        svg.append(group);
+        return group;
+      });
+      vertexEls = points.map(([x, y], i) => {
+        const group = el("g", {});
+        const label = el("text", { x, y });
+        label.textContent = nameOf(g, i);
+        group.append(el("circle", { cx: x, cy: y, r: R }), label);
+        svg.append(group);
+        return group;
+      });
+      points.forEach(([x, y]) =>
+        svg.append(el("text", { x, y: y - R - 11, class: "tag badge" }))
+      );
+    }
+
+    function render() {
+      const s = steps[at];
+      vertexEls.forEach((v, i) => {
+        v.classList.toggle("current", s.current === i);
+        v.classList.toggle("done", s.done.includes(i));
+        v.classList.toggle("waiting", s.waiting.includes(i));
+      });
+      edgeEls.forEach((e, i) => {
+        e.classList.toggle("used", s.used.includes(i));
+        e.classList.toggle("dropped", s.dropped.includes(i));
+        e.classList.toggle("active", s.edge === i);
+      });
+      svg
+        .querySelectorAll(".badge")
+        .forEach((b, i) => (b.textContent = s.badges[i]));
+
+      const box = $<HTMLElement>(".gl-table");
+      box.hidden = !s.table;
+      if (s.table) {
+        const table = document.createElement("table");
+        const head = table.createTHead().insertRow();
+        for (const h of s.table.head) {
+          const th = document.createElement("th");
+          th.scope = "col";
+          th.textContent = h;
+          head.append(th);
+        }
+        const body = table.createTBody();
+        s.table.rows.forEach((cells, r) => {
+          const row = body.insertRow();
+          cells.forEach((c, k) => {
+            const cell = document.createElement(k === 0 ? "th" : "td");
+            if (k === 0) cell.scope = "row";
+            cell.textContent = c;
+            cell.classList.toggle(
+              "hot",
+              s.table!.hot.some(([a, b]) => a === r && b === k)
+            );
+            row.append(cell);
+          });
+        });
+        box.replaceChildren(table);
+      }
+
+      $(".gl-note").textContent = s.note;
+      $("dl").replaceChildren(
+        ...s.state.flatMap(([k, v]) => {
+          const dt = document.createElement("dt");
+          const dd = document.createElement("dd");
+          dt.textContent = k;
+          dd.textContent = v;
+          return [dt, dd];
+        })
+      );
+      $(".gl-count").textContent = `${at + 1} / ${steps.length}`;
+      const first = at === 0;
+      $<HTMLButtonElement>('[data-act="prev"]').disabled = first;
+      $<HTMLButtonElement>('[data-act="reset"]').disabled = first;
+      $<HTMLButtonElement>('[data-act="next"]').disabled =
+        at === steps.length - 1;
+      root
+        .querySelectorAll<HTMLElement>("[data-algo]")
+        .forEach(b =>
+          b.setAttribute("aria-pressed", String(b.dataset.algo === algo))
+        );
+    }
+
+    function stop() {
+      clearInterval(timer);
+      timer = undefined;
+      playBtn.textContent = "▶ Play";
+    }
+    function go(to: number) {
+      at = Math.max(0, Math.min(steps.length - 1, to));
+      if (at === steps.length - 1) stop();
+      render();
+    }
+    function run() {
+      stop();
+      steps = runGraph(g, algo, start, target);
+      go(0);
+    }
+    function load(graph: WGraph, s: number, t: number, pos?: Point[]) {
+      g = graph;
+      start = s;
+      target = t;
+      points = pos ? fit(pos) : circle(g.n);
+      $(".gl-error").textContent = "";
+      draw();
+      run();
+    }
+    function loadExample() {
+      const graph = parseGraph(cfg.edges, cfg.directed, cfg.weighted) as WGraph; // validated at build time
+      field("edges")!.value = cfg.edges;
+      const [s, t] = [field("start"), field("target")];
+      if (s) s.value = nameOf(graph, cfg.start);
+      if (t) t.value = nameOf(graph, cfg.target);
+      load(graph, cfg.start, cfg.target, cfg.pos);
+    }
+
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      const fail = (msg: string) => ($(".gl-error").textContent = msg);
+      const graph = parseGraph(
+        field("edges")!.value,
+        cfg.directed,
+        cfg.weighted
+      );
+      if (typeof graph === "string") return fail(graph);
+      const s = field("start") ? parseVertex(graph, field("start")!.value) : 0;
+      if (typeof s === "string") return fail(`Start: ${s}`);
+      const t = field("target")
+        ? parseVertex(graph, field("target")!.value)
+        : 0;
+      if (typeof t === "string") return fail(`Target: ${t}`);
+      load(graph, s, t);
+    });
+    root.addEventListener("click", e => {
+      const b = (e.target as Element).closest<HTMLElement>("button");
+      if (b?.dataset.algo) {
+        algo = b.dataset.algo as GraphAlgo;
+        run();
+      }
+      const act = b?.dataset.act;
+      if (act === "reset") (stop(), go(0));
+      if (act === "prev") (stop(), go(at - 1));
+      if (act === "next") (stop(), go(at + 1));
+      if (act === "example") loadExample();
+      if (act === "play") {
+        if (timer) return stop();
+        if (at === steps.length - 1) go(0);
+        playBtn.textContent = "❚❚ Pause";
+        timer = window.setInterval(() => go(at + 1), 1300);
+      }
+    });
+    loadExample();
+  }
+
+  const boot = () =>
+    document.querySelectorAll<HTMLElement>("[data-graph-lab]").forEach(init);
+  boot();
+  document.addEventListener("astro:page-load", boot);
+</script>

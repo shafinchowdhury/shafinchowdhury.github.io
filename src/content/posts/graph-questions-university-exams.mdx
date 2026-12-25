@@ -1,0 +1,1687 @@
+---
+title: "Graph Questions for University Exams: Written, Lab & Viva With Answers"
+seoTitle: "Graph Questions for University Exams (With Answers)"
+keyword: "graph questions for university exams"
+author: "Shafin Chowdhury"
+pubDatetime: 2026-12-25T10:30:00+06:00
+featured: false
+draft: false
+tags:
+  - cpp
+  - data-structures
+  - graphs
+  - algorithms
+  - exam-preparation
+description: "Graph questions for university exams with model answers: definitions, BFS and DFS dry runs, Dijkstra, MST, 12 C++ lab programs and 30 viva questions."
+related:
+  - graph-interview-questions
+  - what-is-dfs-and-bfs
+  - tree-questions-university-exams-bangladesh
+  - bst-questions-university-exams-bangladesh
+---
+
+import Diagram from "@/components/Diagram.astro";
+import GraphLab from "@/components/GraphLab.astro";
+import {
+  EXAM_DIGRAPH,
+  EXAM_FOREST,
+  EXAM_GRAPH,
+  EXAM_WEIGHTED,
+} from "@/utils/graphExamples";
+
+**Graph questions for university exams** come in five forms: define a term, explain an algorithm, trace it on a given graph, write a program, and answer a viva question. The topics repeat too: representation, **BFS (breadth-first search)**, **DFS (depth-first search)**, connected components, cycles, topological sorting, Dijkstra's algorithm and minimum spanning trees.
+
+This guide gives model answers for all five forms. It is written for undergraduate Data Structures and Algorithms (DSA) courses, with CSE students in Bangladesh in mind. You get 20 short questions, 11 broad questions, 11 dry runs, 12 lab programs in C++ and 30 viva questions with answers. You can replay each dry run in an interactive visualizer and check your own graph the same way.
+
+> **Tree & Graph series, step 13 of 13.** New to the topic? Start with [What Are DFS and BFS?](/posts/what-is-dfs-and-bfs/). Previous: [Graph Interview Questions](/posts/graph-interview-questions/). All parts: [Trees & Graphs](/topics/trees-graphs/).
+
+These are practice questions in the style of university papers. They are not copied from a particular exam, so check your own syllabus and your teacher's notation.
+
+---
+
+## Table of contents
+
+## The Exam Graphs Used Throughout
+
+<Diagram
+  src="graph-questions-university-exams/exam-graphs"
+  alt="Four exam graphs. G1 is undirected with edges A–B, A–D, B–C, B–E, C–E, D–E and E–F. G2 is directed with edges A to C, A to F, B to C, C to D, E to A, E to B and F to D. G3 is undirected with edges A–B, A–C, B–C, D–E, F–G and G–H. G4 is weighted with A–B 2, A–C 4, B–C 3, B–D 6, C–D 5, C–E 7 and D–E 1."
+/>
+
+- **G1** is undirected and connected: 6 vertices, 7 edges.
+- **G2** is a directed acyclic graph: 6 vertices, 7 edges.
+- **G3** is undirected and disconnected: 8 vertices, 6 edges.
+- **G4** is undirected and weighted: 5 vertices, 7 edges.
+
+In every trace, visit neighbours in **alphabetical order**. If your question does not fix an order, write the order you chose at the top of the answer.
+
+## Important Graph Theory Concepts
+
+A **graph** $G = (V, E)$ is a set of vertices $V$ and a set of edges $E$ that join pairs of vertices.
+
+| Term | Definition | Example |
+| --- | --- | --- |
+| Vertex (node) | A point in the graph | A in G1 |
+| Edge | A connection between two vertices | A–B in G1 |
+| Undirected graph | Edges have no direction: u–v is the same as v–u | G1, G3, G4 |
+| Directed graph (digraph) | Each edge goes one way, from u to v | G2 |
+| Weighted graph | Each edge has a number: cost, length or time | G4 |
+| Unweighted graph | Edges have no numbers; each counts as 1 | G1, G2, G3 |
+| Simple graph | No self-loops and no parallel edges | G1 |
+| Multigraph | Parallel edges allowed; many books allow self-loops too | Two bus routes between the same cities |
+| Degree | Number of edges at a vertex (a self-loop counts twice) | deg(E) = 4 in G1 |
+| In-degree / out-degree | Edges entering / leaving a vertex in a digraph | in(C) = 2, out(C) = 1 in G2 |
+| Path | A sequence of vertices joined by edges, with no vertex repeated | A, B, E, F in G1 |
+| Cycle | A closed route that repeats only its first vertex | B, C, E, B in G1 |
+| Connected graph | Every pair of vertices has a path (undirected) | G1 |
+| Connected component | A largest connected part of a graph | \{D, E\} in G3 |
+| Complete graph $K_n$ | Every pair of vertices is joined; it has $n(n-1)/2$ edges | $K_4$ has 6 edges |
+| Bipartite graph | Vertices split into two sets; every edge joins the two sets | Students and courses |
+| DAG | Directed acyclic graph: a digraph with no directed cycle | G2 |
+| Spanning tree | A subgraph that is a tree and contains every vertex | The BFS tree of G1 |
+
+<Diagram
+  src="graph-questions-university-exams/graph-types"
+  alt="Six small graphs on vertices A to D: undirected, directed, weighted, cyclic with the cycle A–B–C–A highlighted, acyclic and connected (a tree), and disconnected."
+/>
+
+<Diagram
+  src="graph-questions-university-exams/special-graphs"
+  alt="Four special graphs: the complete graph K4 with 6 edges, a complete bipartite graph with vertices A, B, C on one side and D, E on the other, a DAG, and a multigraph with two parallel A–C edges and a self-loop at D."
+/>
+
+---
+
+## Short Written Questions (1 to 3 Marks)
+
+**Q1. What is a graph?** A graph is a non-linear data structure $G = (V, E)$ made of a set of vertices $V$ and a set of edges $E$, where each edge joins two vertices. *Example:* a road map, with cities as vertices and roads as edges.
+
+**Q2. What is the difference between a tree and a graph?** A tree is a connected graph with no cycles. A tree with $n$ vertices has exactly $n - 1$ edges and one path between any two vertices. A general graph can have cycles, can be disconnected and has no root.
+
+**Q3. What is a directed graph?** A graph in which each edge has a direction. The edge (u, v) goes from u to v only. *Example:* G2, or "follows" on social media.
+
+**Q4. What is a connected graph?** An undirected graph in which a path exists between every pair of vertices. G1 is connected; G3 is not.
+
+**Q5. What is a complete graph? How many edges does it have?** A simple graph in which every pair of vertices is joined by an edge. An undirected complete graph with $n$ vertices has $n(n-1)/2$ edges. For $n = 6$ that is 15.
+
+**Q6. What is the difference between a path and a cycle?** A path does not repeat a vertex. A cycle starts and ends at the same vertex and repeats no other. In G1, A–B–E is a path and B–C–E–B is a cycle.
+
+**Q7. State the handshaking lemma.** In an undirected graph, the sum of all degrees equals twice the number of edges: $\sum \deg(v) = 2E$. Each edge adds 1 to the degree of both its ends.
+
+**Q8. Can a graph have an odd number of vertices of odd degree?** No. The degree sum $2E$ is even, so the odd degrees must add up to an even number, which needs an even count of them.
+
+**Q9. What is a spanning tree?** A subgraph of a connected graph that includes every vertex, is connected and has no cycle. It has exactly $V - 1$ edges.
+
+**Q10. What is a DAG? Give one use.** A directed acyclic graph: a directed graph with no directed cycle. *Use:* course prerequisites, because no course can depend on itself.
+
+**Q11. What is the difference between an adjacency matrix and an adjacency list?** A matrix uses a $V \times V$ table, takes $O(V^2)$ space and checks an edge in $O(1)$. A list stores the neighbours of each vertex, takes $O(V + E)$ space and checks an edge in $O(\deg(u))$.
+
+**Q12. What is the difference between BFS and DFS?** BFS visits vertices level by level with a queue. DFS goes as deep as possible first, using a stack or recursion. BFS gives shortest paths in an unweighted graph; DFS does not guarantee them.
+
+**Q13. What is a bipartite graph?** A graph whose vertices can be split into two sets so that every edge joins one set to the other. A graph is bipartite if and only if it has no odd-length cycle.
+
+**Q14. What is a weighted graph?** A graph in which each edge carries a number such as distance, cost or time. *Example:* G4.
+
+**Q15. What is a self-loop? What are parallel edges?** A self-loop joins a vertex to itself. Parallel edges are two or more edges between the same pair of vertices. A simple graph has neither.
+
+**Q16. What is a connected component?** A largest set of vertices in an undirected graph in which every vertex can reach every other. G3 has three: \{A, B, C\}, \{D, E\} and \{F, G, H\}.
+
+**Q17. What is a sparse graph, and what is a dense graph?** A sparse graph has few edges compared with $V^2$, often close to $V$. A dense graph has close to the maximum number, $V(V-1)/2$ for a simple undirected graph. Use a list for sparse graphs and a matrix for dense ones.
+
+**Q18. What is topological sorting?** A linear order of the vertices of a DAG in which u comes before v for every edge u → v. It exists only if the graph has no directed cycle.
+
+**Q19. What is a minimum spanning tree?** A spanning tree of a connected, undirected, weighted graph with the smallest possible total edge weight.
+
+**Q20. What is a strongly connected graph?** A directed graph in which every vertex can reach every other by following the arrows. G2 is not strongly connected, because nothing leads back to E.
+
+---
+
+## Broad Written Questions (5 to 10 Marks)
+
+Each answer follows the order that examiners can mark easily: introduction, explanation, example, algorithm, complexity and conclusion.
+
+### Q21. Explain graph representation techniques with examples
+
+**Introduction.** To store a graph in memory you must record which vertices are joined. The two standard methods are the adjacency matrix and the adjacency list.
+
+**Adjacency matrix.** Use a $V \times V$ array $M$. Set $M[i][j] = 1$ if the edge (i, j) exists and 0 otherwise. For a weighted graph store the weight, and use ∞ for "no edge". The matrix of an undirected graph is symmetric.
+
+**Adjacency list.** Keep one list per vertex holding its neighbours. In C++ this is `vector<vector<int>>`. An undirected edge appears in two lists.
+
+**Example: G1.**
+
+<Diagram
+  src="graph-questions-university-exams/adjacency-list-vs-matrix"
+  alt="Graph G1 beside its adjacency list and its adjacency matrix. The list of E is B, C, D, F. The matrix is symmetric and contains fourteen 1s, two for each of the seven edges."
+/>
+
+| Feature | Adjacency matrix | Adjacency list |
+| --- | --- | --- |
+| Space | $O(V^2)$ | $O(V + E)$ |
+| Check edge (u, v) | $O(1)$ | $O(\deg(u))$ |
+| Visit all neighbours of u | $O(V)$ | $O(\deg(u))$ |
+| Add an edge | $O(1)$ | $O(1)$ |
+| Best for | Dense graphs | Sparse graphs |
+
+**Conclusion.** G1 needs 36 matrix cells but only 14 list entries. Most real graphs are sparse, so the adjacency list is the usual choice.
+
+Watch both structures fill up edge by edge:
+
+<GraphLab
+  {...EXAM_GRAPH}
+  algos={["matrix", "list"]}
+  caption="Building the adjacency matrix and adjacency list of G1. Each undirected edge changes two places."
+/>
+
+### Q22. Explain breadth-first search (BFS) with a diagram
+
+**Introduction.** BFS is a graph traversal that visits vertices in increasing order of distance from a source. It uses a **queue**.
+
+**Explanation.** Mark the source and enqueue it. Repeatedly remove the front vertex, visit it, and enqueue each unvisited neighbour, marking it at the same moment. All vertices at distance 1 are visited before any vertex at distance 2, and so on.
+
+**Example.** BFS on G1 from A gives **A B D C E F**. The levels are A | B D | C E | F.
+
+<Diagram
+  src="graph-questions-university-exams/bfs-dfs-trees"
+  alt="Two copies of G1. Left: the BFS tree from A with edges A–B, A–D, B–C, B–E and E–F, and levels 0 to 3. Right: the DFS tree from A with edges A–B, B–C, C–E, E–D and E–F, and visit numbers 1 to 6."
+/>
+
+**Algorithm.**
+
+```text
+BFS(G, s)
+1. For each vertex v: visited[v] := false.
+2. visited[s] := true. ENQUEUE(Q, s).
+3. While Q is not empty:
+     u := DEQUEUE(Q). Visit u.
+     For each neighbour v of u:
+         If visited[v] = false:
+             visited[v] := true. ENQUEUE(Q, v).
+```
+
+**Complexity.** Each vertex enters the queue once and each adjacency list is read once, so the time is $O(V + E)$ with an adjacency list and $O(V^2)$ with a matrix. The space is $O(V)$.
+
+**Conclusion.** BFS finds shortest paths in unweighted graphs. It is also used for level-order traversal of trees, bipartite checking and web crawling.
+
+### Q23. Explain depth-first search (DFS) with a diagram
+
+**Introduction.** DFS is a graph traversal that follows one path as far as it can, then **backtracks** and tries the next one. It uses a **stack**, usually the recursion call stack.
+
+**Explanation.** Visit a vertex and mark it. Move to its first unvisited neighbour and repeat. When a vertex has no unvisited neighbour, return to the vertex you came from.
+
+**Example.** DFS on G1 from A gives **A B C E D F**. The right side of the diagram in Q22 shows the DFS tree. From C the search goes to E, then D. D has no unvisited neighbour, so DFS returns to E and visits F.
+
+**Algorithm.**
+
+```text
+DFS(G, u)
+1. visited[u] := true. Visit u.
+2. For each neighbour v of u:
+     If visited[v] = false: DFS(G, v).
+
+DFS-ALL(G)              // covers a disconnected graph
+1. For each vertex v: visited[v] := false.
+2. For each vertex v: If visited[v] = false: DFS(G, v).
+```
+
+**Complexity.** Time $O(V + E)$ with an adjacency list and $O(V^2)$ with a matrix. Space $O(V)$ for the visited array and the stack.
+
+**Conclusion.** DFS is the base of cycle detection, topological sorting, connected components and strongly connected components.
+
+### Q24. Compare BFS and DFS
+
+| Point | BFS | DFS |
+| --- | --- | --- |
+| Full name | Breadth-first search | Depth-first search |
+| Data structure | Queue (FIFO) | Stack or recursion (LIFO) |
+| Order | Level by level | One branch to the end, then backtrack |
+| Shortest path (unweighted) | Yes | Not guaranteed |
+| Time (adjacency list) | $O(V + E)$ | $O(V + E)$ |
+| Space | $O(V)$, large when the graph is wide | $O(V)$, large when the graph is deep |
+| G1 from A | A B D C E F | A B C E D F |
+| Tree equivalent | Level order | Preorder |
+| Typical uses | Shortest path, bipartite check | Cycle detection, topological sort |
+
+**Conclusion.** Both visit every reachable vertex once and cost the same time. Choose BFS when distance matters and DFS when structure matters. The full discussion is in [DFS vs BFS](/posts/dfs-vs-bfs/).
+
+### Q25. Explain cycle detection in directed and undirected graphs
+
+**Introduction.** A cycle is a closed route in a graph. DFS detects cycles in both types of graph, with a different rule for each.
+
+**Undirected graph.** Remember the parent of each vertex, the vertex DFS came from. If DFS meets a visited neighbour that is **not the parent**, a cycle exists. The parent is excluded because the edge just used always leads back to it.
+
+*Example (G1):* DFS goes A, B, C, E. At E the parent is C. The neighbour B is visited and is not the parent, so B–C–E–B is a cycle.
+
+**Directed graph.** Give each vertex a colour: white (unvisited), gray (on the current path) or black (finished). An edge to a **gray** vertex is a back edge, and it proves a cycle. An edge to a black vertex does not.
+
+*Example (G2):* DFS from A goes to C, then D. Later F → D finds D black, which is no cycle. G2 is acyclic. If you add the edge D → E, then A → C → D → E → A becomes a cycle.
+
+**Algorithm (directed).**
+
+```text
+HAS-CYCLE(u)
+1. colour[u] := GRAY.
+2. For each edge u -> v:
+     If colour[v] = GRAY: return true.
+     If colour[v] = WHITE and HAS-CYCLE(v): return true.
+3. colour[u] := BLACK. Return false.
+```
+
+**Complexity.** $O(V + E)$ time and $O(V)$ space. Start DFS from every unvisited vertex, because the cycle may lie in another component.
+
+**Conclusion.** Use the parent rule only for undirected graphs and the colour rule for directed graphs. Kahn's algorithm (Q27) also detects directed cycles.
+
+<GraphLab
+  {...EXAM_GRAPH}
+  algos={["cycle"]}
+  caption="Cycle detection on G1. The search stops as soon as E meets the visited vertex B."
+/>
+
+### Q26. Explain connected components and an algorithm to find them
+
+**Introduction.** A connected component of an undirected graph is a largest set of vertices in which every pair has a path.
+
+**Explanation.** One DFS or BFS visits all vertices of one component and no others. So scan the vertices, and each time you find an unvisited one, start a new traversal and increase the count.
+
+**Example.** In G3, DFS from A marks A, B, C. D is unvisited, so a second DFS marks D, E. F starts a third DFS and marks F, G, H. The answer is 3.
+
+<Diagram
+  src="graph-questions-university-exams/connected-components"
+  alt="G3 with its three connected components in different colours: A, B, C in green, D, E in blue and F, G, H in yellow."
+/>
+
+**Algorithm.**
+
+```text
+COMPONENTS(G)
+1. count := 0. Mark all vertices unvisited.
+2. For each vertex v:
+     If v is unvisited: count := count + 1. DFS(G, v).
+3. Return count.
+```
+
+**Complexity.** $O(V + E)$ in total, because each vertex and edge belongs to one component only.
+
+**Conclusion.** A graph is connected exactly when the count is 1. For directed graphs the matching idea is the strongly connected component.
+
+<GraphLab
+  {...EXAM_FOREST}
+  algos={["components"]}
+  caption="Counting connected components of G3 with DFS. The labels C1, C2 and C3 show which component each vertex joins."
+/>
+
+### Q27. Explain topological sorting
+
+**Introduction.** Topological sorting arranges the vertices of a DAG in a line so that every edge points forward. It models tasks with prerequisites.
+
+**Explanation (Kahn's algorithm).** A vertex with in-degree 0 has no pending prerequisite, so it can come next. Remove it and its outgoing edges, which lowers the in-degree of its neighbours. Repeat until no vertex is left.
+
+**Example.** For G2 the order is **E, A, B, F, C, D**. The full trace is in Q41.
+
+<Diagram
+  src="graph-questions-university-exams/topological-sort"
+  alt="G2 with topological positions: E is 1, A is 2, B is 3, F is 4, C is 5 and D is 6. Each arrow goes from a smaller number to a larger one."
+/>
+
+**Algorithm.**
+
+```text
+TOPOLOGICAL-SORT(G)
+1. Compute the in-degree of every vertex.
+2. ENQUEUE every vertex with in-degree 0.
+3. While Q is not empty:
+     u := DEQUEUE(Q). Append u to the order.
+     For each edge u -> v:
+         indegree[v] := indegree[v] - 1.
+         If indegree[v] = 0: ENQUEUE(Q, v).
+4. If the order has fewer than V vertices, the graph has a cycle.
+```
+
+**Complexity.** $O(V + E)$ time, $O(V)$ extra space.
+
+**Conclusion.** The order is not always unique; E, B, A, C, F, D is also valid for G2. Uses include course planning, build systems and instruction scheduling.
+
+### Q28. Explain Dijkstra's algorithm
+
+**Introduction.** Dijkstra's algorithm finds the shortest paths from one source to all other vertices in a graph with **non-negative** edge weights.
+
+**Explanation.** Keep a tentative distance for each vertex: 0 for the source and ∞ for the rest. Repeatedly choose the unfinished vertex with the smallest distance and mark it final. Then **relax** its edges: if going through it shortens the distance to a neighbour, update that distance. The choice is greedy and correct, because with non-negative weights no later route can be shorter.
+
+**Example (G4 from A).**
+
+| Step | Final vertex | A | B | C | D | E |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | none | 0 | ∞ | ∞ | ∞ | ∞ |
+| 1 | A (0) | **0** | 2 | 4 | ∞ | ∞ |
+| 2 | B (2) | | **2** | 4 | 8 | ∞ |
+| 3 | C (4) | | | **4** | 8 | 11 |
+| 4 | D (8) | | | | **8** | 9 |
+| 5 | E (9) | | | | | **9** |
+
+At step 3, C offers D a distance of 4 + 5 = 9, which does not beat 8. At step 4, D improves E from 11 to 8 + 1 = 9. The shortest path to E is A → B → D → E.
+
+<Diagram
+  src="graph-questions-university-exams/dijkstra"
+  alt="G4 with final distances from A: B is 2, C is 4, D is 8 and E is 9. The shortest path tree uses the edges A–B, A–C, B–D and D–E."
+/>
+
+**Algorithm.**
+
+```text
+DIJKSTRA(G, s)
+1. dist[v] := infinity for every v. dist[s] := 0.
+2. Insert (0, s) into a min priority queue PQ.
+3. While PQ is not empty:
+     (d, u) := EXTRACT-MIN(PQ).
+     If d > dist[u]: skip this entry.
+     For each neighbour v of u with weight w:
+         If dist[u] + w < dist[v]:
+             dist[v] := dist[u] + w. parent[v] := u. Insert (dist[v], v).
+```
+
+**Complexity.** $O((V + E) \log V)$ with an adjacency list and a [binary heap](/posts/binary-heap/). With an array and an adjacency matrix it is $O(V^2)$.
+
+**Conclusion.** Dijkstra is used in maps and network routing. It fails with negative weights; use Bellman-Ford then.
+
+<GraphLab
+  {...EXAM_WEIGHTED}
+  algos={["dijkstra"]}
+  caption="Dijkstra on G4 from A. Compare each step with a row of the table above."
+/>
+
+### Q29. Explain minimum spanning trees with Kruskal's and Prim's algorithms
+
+**Introduction.** A minimum spanning tree (MST) of a connected, undirected, weighted graph joins all vertices with $V - 1$ edges and the smallest total weight. A typical use is laying cable between buildings at the lowest cost.
+
+**Kruskal's algorithm.** Sort the edges by weight. Take each edge in turn and keep it if it does not form a cycle. Stop after $V - 1$ edges.
+
+| Edge | Weight | Decision |
+| --- | --- | --- |
+| D–E | 1 | Accept |
+| A–B | 2 | Accept |
+| B–C | 3 | Accept |
+| A–C | 4 | Reject: A and C are already joined through B |
+| C–D | 5 | Accept, now 4 edges |
+
+**Prim's algorithm.** Start from any vertex and keep adding the cheapest edge that joins the tree to a new vertex. From A: A–B (2), B–C (3), C–D (5), D–E (1).
+
+Both give the total **2 + 3 + 5 + 1 = 11**.
+
+<Diagram
+  src="graph-questions-university-exams/minimum-spanning-tree"
+  alt="G4 beside its minimum spanning tree. The tree uses A–B 2, B–C 3, C–D 5 and D–E 1, for a total weight of 11."
+/>
+
+**Algorithms.**
+
+```text
+KRUSKAL(G)
+1. Sort all edges by weight. Put each vertex in its own set. T := empty.
+2. For each edge (u, v) in sorted order:
+     If FIND(u) != FIND(v): add (u, v) to T. UNION(u, v).
+3. Return T.
+
+PRIM(G, s)
+1. Tree := {s}. T := empty.
+2. While Tree does not contain every vertex:
+     Choose the cheapest edge (u, v) with u in Tree and v outside.
+     Add v to Tree and (u, v) to T.
+3. Return T.
+```
+
+**Complexity.** Kruskal takes $O(E \log E)$ because of sorting. Prim takes $O(E \log V)$ with a binary heap and $O(V^2)$ with an array.
+
+**Conclusion.** The total weight of an MST is unique, but the tree is not always unique when several edges have equal weight.
+
+<GraphLab
+  {...EXAM_WEIGHTED}
+  algos={["kruskal", "prim"]}
+  caption="Kruskal and Prim on G4. Kruskal can hold several separate pieces; Prim always holds one tree."
+/>
+
+### Q30. Compare Prim's and Kruskal's algorithms
+
+| Point | Prim | Kruskal |
+| --- | --- | --- |
+| Strategy | Grows one tree from a start vertex | Joins separate pieces, cheapest edge first |
+| Works on | Vertices | Sorted edges |
+| Main data structure | Priority queue or array | Disjoint set (union-find) |
+| Partial result | Always one tree | Can be a forest |
+| Time | $O(E \log V)$ heap, $O(V^2)$ array | $O(E \log E)$ |
+| Better for | Dense graphs (array version) | Sparse graphs |
+| Disconnected graph | Covers only the start vertex's component | Gives a minimum spanning forest |
+
+**Conclusion.** Both are greedy, and both give the same total weight for a connected graph.
+
+### Q31. Prove that a tree with n vertices has n − 1 edges
+
+**Statement.** A connected graph with no cycle and $n \ge 1$ vertices has exactly $n - 1$ edges.
+
+**Proof by induction on n.**
+
+1. *Base case.* For $n = 1$ the tree has no edges, and $1 - 1 = 0$.
+2. *Hypothesis.* Assume every tree with $k$ vertices has $k - 1$ edges.
+3. *Step.* Take a tree $T$ with $k + 1$ vertices, where $k \ge 1$. It has a **leaf**, a vertex of degree 1. To see why, take a longest path. Its end vertex cannot have a neighbour outside the path, or the path could be longer. It cannot have a second neighbour on the path, or there would be a cycle.
+4. Remove that leaf and its edge. The rest is still connected and has no cycle, so it is a tree with $k$ vertices and, by the hypothesis, $k - 1$ edges.
+5. Put the leaf back. $T$ has $(k - 1) + 1 = k$ edges, which is $(k + 1) - 1$. ∎
+
+**Conclusion.** So every spanning tree of a graph with $V$ vertices has $V - 1$ edges. This is why Kruskal stops after $V - 1$ accepted edges.
+
+---
+
+## Graph Calculation and Dry-Run Questions
+
+Show the working. A correct table earns method marks even if one step goes wrong.
+
+### Q32. Find the degree of each vertex of G1 and verify the handshaking lemma
+
+**Working.** Count the edges at each vertex.
+
+| Vertex | Edges | Degree |
+| --- | --- | --- |
+| A | A–B, A–D | 2 |
+| B | A–B, B–C, B–E | 3 |
+| C | B–C, C–E | 2 |
+| D | A–D, D–E | 2 |
+| E | B–E, C–E, D–E, E–F | 4 |
+| F | E–F | 1 |
+
+**Check.** 2 + 3 + 2 + 2 + 4 + 1 = 14 = 2 × 7 ✓. Two vertices, B and F, have odd degree, which is an even count, as Q8 requires.
+
+<GraphLab
+  {...EXAM_GRAPH}
+  algos={["degree"]}
+  caption="Counting degrees in G1 edge by edge. The sum of degrees always stays at twice the number of edges read."
+/>
+
+### Q33. Find the in-degree and out-degree of each vertex of G2
+
+| Vertex | Incoming | In-degree | Outgoing | Out-degree |
+| --- | --- | --- | --- | --- |
+| A | E | 1 | C, F | 2 |
+| B | E | 1 | C | 1 |
+| C | A, B | 2 | D | 1 |
+| D | C, F | 2 | none | 0 |
+| E | none | 0 | A, B | 2 |
+| F | A | 1 | D | 1 |
+
+**Check.** Both columns add up to 7, the number of edges ✓. E is a **source** (in-degree 0) and D is a **sink** (out-degree 0).
+
+<GraphLab
+  {...EXAM_DIGRAPH}
+  algos={["degree"]}
+  caption="In-degree and out-degree of G2. Each directed edge adds one to each total."
+/>
+
+### Q34. Construct the adjacency matrix of G2
+
+**Working.** Put 1 in row u, column v for each edge u → v. Do **not** fill the mirror cell, because the graph is directed.
+
+| | A | B | C | D | E | F |
+| --- | --- | --- | --- | --- | --- | --- |
+| **A** | 0 | 0 | 1 | 0 | 0 | 1 |
+| **B** | 0 | 0 | 1 | 0 | 0 | 0 |
+| **C** | 0 | 0 | 0 | 1 | 0 | 0 |
+| **D** | 0 | 0 | 0 | 0 | 0 | 0 |
+| **E** | 1 | 1 | 0 | 0 | 0 | 0 |
+| **F** | 0 | 0 | 0 | 1 | 0 | 0 |
+
+**Check.** The table has seven 1s, one per edge. Row sums give out-degrees and column sums give in-degrees, matching Q33.
+
+### Q35. Construct the adjacency lists of G2 and G4
+
+**G2 (directed).**
+
+```text
+A -> C -> F
+B -> C
+C -> D
+D -> (empty)
+E -> A -> B
+F -> D
+```
+
+**G4 (weighted).** Store each neighbour with its weight.
+
+```text
+A -> (B,2) -> (C,4)
+B -> (A,2) -> (C,3) -> (D,6)
+C -> (A,4) -> (B,3) -> (D,5) -> (E,7)
+D -> (B,6) -> (C,5) -> (E,1)
+E -> (C,7) -> (D,1)
+```
+
+**Check.** G2 has 7 entries ($E$). G4 has 14 entries ($2E$).
+
+### Q36. Perform BFS on G1 from A, showing the queue
+
+| Step | Dequeue | Newly marked | Queue after (front → back) |
+| --- | --- | --- | --- |
+| 0 | | A | A |
+| 1 | A | B, D | B, D |
+| 2 | B | C, E | D, C, E |
+| 3 | D | none (E is marked) | C, E |
+| 4 | C | none | E |
+| 5 | E | F | F |
+| 6 | F | none | empty |
+
+**Answer:** A B D C E F.
+
+### Q37. Perform DFS on G1 from A, showing the stack
+
+| Step | Action | Stack (bottom → top) | Visited |
+| --- | --- | --- | --- |
+| 1 | Visit A | A | A |
+| 2 | Visit B | A, B | A B |
+| 3 | Visit C | A, B, C | A B C |
+| 4 | Visit E | A, B, C, E | A B C E |
+| 5 | Visit D | A, B, C, E, D | A B C E D |
+| 6 | D is stuck, return to E | A, B, C, E | A B C E D |
+| 7 | Visit F | A, B, C, E, F | A B C E D F |
+| 8 | Return F, E, C, B, A | empty | done |
+
+**Answer:** A B C E D F.
+
+<GraphLab
+  {...EXAM_GRAPH}
+  algos={["bfs", "dfs"]}
+  caption="BFS and DFS dry runs on G1. Pause before each step, predict the next vertex, then press Next."
+/>
+
+### Q38. Find the connected components of G3
+
+**Working.** Start from the smallest unvisited vertex each time.
+
+| Start | Vertices marked |
+| --- | --- |
+| A | A, B, C |
+| D | D, E |
+| F | F, G, H |
+
+**Answer:** 3 components: \{A, B, C\}, \{D, E\}, \{F, G, H\}. G3 needs at least 2 more edges to become connected, one fewer than the number of components.
+
+### Q39. Does G3 contain a cycle? Does G2?
+
+**G3: yes.** DFS visits A, B, C. At C the parent is B, and A is visited and is not the parent. The cycle is A–B–C–A. A counting check agrees: a graph without cycles has $V - (\text{components}) = 8 - 3 = 5$ edges, and G3 has 6.
+
+**G2: no.** Topological sorting places all six vertices (Q41), which is impossible if a directed cycle exists.
+
+### Q40. Find the shortest path from A to F in G1
+
+**Working.** Run BFS from A and store the distance and parent of each vertex.
+
+| Vertex | A | B | C | D | E | F |
+| --- | --- | --- | --- | --- | --- | --- |
+| Distance | 0 | 1 | 2 | 1 | 2 | 3 |
+| Parent | – | A | B | A | B | E |
+
+Follow the parents back: F ← E ← B ← A.
+
+**Answer:** A → B → E → F, length 3. A → D → E → F has the same length and is also correct.
+
+<GraphLab
+  {...EXAM_GRAPH}
+  algos={["path"]}
+  caption="BFS shortest path from A to F in G1, then the walk back through the parent links."
+/>
+
+### Q41. Find a topological order of G2 with Kahn's algorithm
+
+| Step | Remove | In-degrees that change | Queue after |
+| --- | --- | --- | --- |
+| 0 | | A1 B1 C2 D2 E0 F1 | E |
+| 1 | E | A → 0, B → 0 | A, B |
+| 2 | A | C → 1, F → 0 | B, F |
+| 3 | B | C → 0 | F, C |
+| 4 | F | D → 1 | C |
+| 5 | C | D → 0 | D |
+| 6 | D | none | empty |
+
+**Answer:** E, A, B, F, C, D. Verify by checking that each of the seven edges goes from left to right in this list.
+
+<GraphLab
+  {...EXAM_DIGRAPH}
+  algos={["topo", "cycle"]}
+  caption="Topological sort and directed cycle detection on G2. Add the edge D->E to break the topological order."
+/>
+
+### Q42. How many edges can a graph have?
+
+**(a) Maximum edges in a simple undirected graph with 7 vertices.** Each pair can have one edge: $7 \times 6 / 2 = 21$.
+
+**(b) Maximum edges in a simple directed graph with 7 vertices.** Each ordered pair can have one: $7 \times 6 = 42$.
+
+**(c) Minimum edges in a connected graph with 7 vertices.** A tree: $7 - 1 = 6$.
+
+**(d) A graph has 10 edges and every vertex has degree 4. How many vertices?** By the handshaking lemma, $4V = 2 \times 10$, so $V = 5$. This is $K_5$.
+
+**(e) How many spanning trees does $K_4$ have?** By Cayley's formula, $n^{n-2} = 4^2 = 16$.
+
+---
+
+## Lab and Programming Questions in C++
+
+These DSA lab questions all read from the keyboard. The programs use **zero-based** vertices, so A is 0, B is 1 and so on. If your lab sheet numbers vertices from 1, either subtract 1 after reading or allocate `V + 1` rows.
+
+**Input format for all programs unless stated otherwise:** the first line holds `V E`, and the next $E$ lines each hold an edge `u v`.
+
+I compiled every program with `-std=c++17 -Wall -Wextra -Werror` and compared its output with the sample.
+
+### Q43. Implement a graph using an adjacency matrix
+
+**Problem.** Read an undirected graph and print its adjacency matrix. Reject an edge whose vertex is out of range.
+
+**Output format:** $V$ rows of $V$ numbers.
+
+**Example input (G1):**
+
+```text input
+6 7
+0 1
+0 3
+1 2
+1 4
+2 4
+3 4
+4 5
+```
+
+**Example output:**
+
+```text output
+0 1 0 1 0 0
+1 0 1 0 1 0
+0 1 0 0 1 0
+1 0 0 0 1 0
+0 1 1 1 0 1
+0 0 0 0 1 0
+```
+
+```cpp
+#include <iostream>
+#include <vector>
+using namespace std;
+
+int main() {
+    int v, e;
+    cin >> v >> e;
+    vector<vector<int>> matrix(v, vector<int>(v, 0));
+    for (int i = 0; i < e; ++i) {
+        int a, b;
+        cin >> a >> b;
+        if (a < 0 || a >= v || b < 0 || b >= v) {
+            cout << "Invalid edge " << a << ' ' << b << '\n';
+            continue;
+        }
+        matrix[a][b] = 1;
+        matrix[b][a] = 1; // remove this line for a directed graph
+    }
+    for (const auto& row : matrix) {
+        for (int cell : row) {
+            cout << cell << ' ';
+        }
+        cout << '\n';
+    }
+}
+```
+
+**Explanation.** The matrix starts with zeros. Each edge sets two cells, so the result is symmetric.
+
+**Complexity.** Building and printing take $O(V^2 + E)$ time. The matrix takes $O(V^2)$ space.
+
+### Q44. Implement a graph using an adjacency list
+
+**Problem.** Read `type V E`, where `type` is 0 for undirected and 1 for directed, then the edges. Print the list of each vertex.
+
+**Output format:** one line per vertex: `u: neighbours`.
+
+**Example input (G2):**
+
+```text input
+1 6 7
+0 2
+0 5
+1 2
+2 3
+4 0
+4 1
+5 3
+```
+
+**Example output:**
+
+```text output
+0: 2 5
+1: 2
+2: 3
+3:
+4: 0 1
+5: 3
+```
+
+```cpp
+#include <iostream>
+#include <vector>
+using namespace std;
+
+int main() {
+    int type, v, e;
+    cin >> type >> v >> e;
+    bool directed = (type == 1);
+    vector<vector<int>> adj(v);
+    for (int i = 0; i < e; ++i) {
+        int a, b;
+        cin >> a >> b;
+        adj[a].push_back(b);
+        if (!directed) {
+            adj[b].push_back(a); // undirected edges go in both lists
+        }
+    }
+    for (int u = 0; u < v; ++u) {
+        cout << u << ':';
+        for (int x : adj[u]) {
+            cout << ' ' << x;
+        }
+        cout << '\n';
+    }
+}
+```
+
+**Explanation.** `adj[u]` grows as edges arrive. The only difference between the two graph types is the second `push_back`.
+
+**Complexity.** Time and space are both $O(V + E)$.
+
+### Q45. Add and remove vertices and edges with a menu
+
+**Problem.** Start with an empty undirected graph and process commands until `0`:
+
+- `1` adds a vertex and prints its number.
+- `2 u v` adds an edge.
+- `3 u v` removes an edge.
+- `4` displays the graph.
+
+**Output format:** one message per command, as in the sample.
+
+**Example input:**
+
+```text input
+1
+1
+1
+2 0 1
+2 1 2
+2 0 7
+3 0 1
+4
+0
+```
+
+**Example output:**
+
+```text output
+Added vertex 0
+Added vertex 1
+Added vertex 2
+Added edge 0-1
+Added edge 1-2
+Invalid vertex
+Removed edge 0-1
+0:
+1: 2
+2: 1
+```
+
+```cpp
+#include <iostream>
+#include <set>
+#include <vector>
+using namespace std;
+
+class Graph {
+public:
+    int addVertex() {
+        adj.push_back({});
+        return static_cast<int>(adj.size()) - 1;
+    }
+    bool valid(int u) const {
+        return u >= 0 && u < static_cast<int>(adj.size());
+    }
+    void addEdge(int u, int v) {
+        adj[u].insert(v);
+        adj[v].insert(u);
+    }
+    bool removeEdge(int u, int v) {
+        adj[v].erase(u);
+        return adj[u].erase(v) > 0; // false if the edge did not exist
+    }
+    void display() const {
+        for (size_t u = 0; u < adj.size(); ++u) {
+            cout << u << ':';
+            for (int v : adj[u]) {
+                cout << ' ' << v;
+            }
+            cout << '\n';
+        }
+    }
+
+private:
+    vector<set<int>> adj; // a set ignores duplicate edges and stays sorted
+};
+
+int main() {
+    Graph g;
+    int choice;
+    while (cin >> choice && choice != 0) {
+        if (choice == 1) {
+            cout << "Added vertex " << g.addVertex() << '\n';
+        } else if (choice == 2 || choice == 3) {
+            int u, v;
+            cin >> u >> v;
+            if (!g.valid(u) || !g.valid(v)) {
+                cout << "Invalid vertex\n";
+            } else if (choice == 2) {
+                g.addEdge(u, v);
+                cout << "Added edge " << u << '-' << v << '\n';
+            } else if (g.removeEdge(u, v)) {
+                cout << "Removed edge " << u << '-' << v << '\n';
+            } else {
+                cout << "No such edge\n";
+            }
+        } else if (choice == 4) {
+            g.display();
+        } else {
+            cout << "Unknown command\n";
+        }
+    }
+}
+```
+
+**Explanation.** Adding a vertex adds one empty row. `set<int>` replaces `vector<int>` here because removal is then a single call and duplicates disappear.
+
+**Complexity.** Adding a vertex is $O(1)$ amortized. Adding or removing an edge is $O(\log d)$, where $d$ is the larger degree of its two ends. Display is $O(V + E)$.
+
+### Q46. Calculate the degree of each vertex
+
+**Problem.** Read an undirected graph. Print each degree, then the sum of degrees.
+
+**Output format:** `Degree of u = d` for each vertex, then `Sum = S`.
+
+**Example input:**
+
+```text input
+6 7
+0 1
+0 3
+1 2
+1 4
+2 4
+3 4
+4 5
+```
+
+**Example output:**
+
+```text output
+Degree of 0 = 2
+Degree of 1 = 3
+Degree of 2 = 2
+Degree of 3 = 2
+Degree of 4 = 4
+Degree of 5 = 1
+Sum = 14
+```
+
+```cpp
+#include <iostream>
+#include <vector>
+using namespace std;
+
+int main() {
+    int v, e;
+    cin >> v >> e;
+    vector<int> degree(v, 0);
+    for (int i = 0; i < e; ++i) {
+        int a, b;
+        cin >> a >> b;
+        ++degree[a];
+        ++degree[b];
+    }
+    int sum = 0;
+    for (int u = 0; u < v; ++u) {
+        cout << "Degree of " << u << " = " << degree[u] << '\n';
+        sum += degree[u];
+    }
+    cout << "Sum = " << sum << '\n'; // always 2 * e
+}
+```
+
+**Explanation.** Each edge raises two counters. If the lab gives you a matrix instead, the degree of `u` is the sum of row `u`.
+
+**Complexity.** Time $O(V + E)$, space $O(V)$. From a matrix it takes $O(V^2)$.
+
+### Q47. Implement BFS
+
+**Problem.** Read an undirected graph and a source `s`. Print the BFS order from `s` and the level of each vertex, with −1 for unreachable vertices.
+
+**Output format:** two lines, `BFS: ...` and `Levels: ...`.
+
+**Example input:**
+
+```text input
+6 7
+0 1
+0 3
+1 2
+1 4
+2 4
+3 4
+4 5
+0
+```
+
+**Example output:**
+
+```text output
+BFS: 0 1 3 2 4 5
+Levels: 0 1 2 1 2 3
+```
+
+```cpp
+#include <iostream>
+#include <queue>
+#include <vector>
+using namespace std;
+
+int main() {
+    int v, e;
+    cin >> v >> e;
+    vector<vector<int>> adj(v);
+    for (int i = 0; i < e; ++i) {
+        int a, b;
+        cin >> a >> b;
+        adj[a].push_back(b);
+        adj[b].push_back(a);
+    }
+    int s;
+    cin >> s;
+
+    vector<int> level(v, -1); // -1 means not visited
+    queue<int> q;
+    level[s] = 0;
+    q.push(s);
+    cout << "BFS:";
+    while (!q.empty()) {
+        int u = q.front();
+        q.pop();
+        cout << ' ' << u;
+        for (int x : adj[u]) {
+            if (level[x] == -1) {
+                level[x] = level[u] + 1;
+                q.push(x);
+            }
+        }
+    }
+    cout << "\nLevels:";
+    for (int l : level) {
+        cout << ' ' << l;
+    }
+    cout << '\n';
+}
+```
+
+**Explanation.** The `level` array also works as the visited array. Neighbours are visited in input order. If the question asks for increasing order and the edges are not sorted, call `sort` on each list first.
+
+**Complexity.** Time $O(V + E)$, space $O(V)$ beyond the graph.
+
+### Q48. Implement DFS
+
+**Problem.** Read an undirected graph and a source `s`. Print the DFS order from `s`.
+
+**Output format:** one line, `DFS: ...`.
+
+**Example input:**
+
+```text input
+6 7
+0 1
+0 3
+1 2
+1 4
+2 4
+3 4
+4 5
+0
+```
+
+**Example output:**
+
+```text output
+DFS: 0 1 2 4 3 5
+```
+
+```cpp
+#include <iostream>
+#include <vector>
+using namespace std;
+
+void dfs(int u, const vector<vector<int>>& adj, vector<bool>& visited) {
+    visited[u] = true;
+    cout << ' ' << u;
+    for (int x : adj[u]) {
+        if (!visited[x]) {
+            dfs(x, adj, visited);
+        }
+    }
+}
+
+int main() {
+    int v, e;
+    cin >> v >> e;
+    vector<vector<int>> adj(v);
+    for (int i = 0; i < e; ++i) {
+        int a, b;
+        cin >> a >> b;
+        adj[a].push_back(b);
+        adj[b].push_back(a);
+    }
+    int s;
+    cin >> s;
+    vector<bool> visited(v, false);
+    cout << "DFS:";
+    dfs(s, adj, visited);
+    cout << '\n';
+}
+```
+
+**Explanation.** Pass `visited` by reference (`&`). If you pass it by value, each call gets its own copy and vertices repeat. If the examiner asks for DFS without recursion, use the [explicit-stack version](/posts/dfs-vs-bfs/#dfs-using-an-explicit-stack).
+
+**Complexity.** Time $O(V + E)$, space $O(V)$ for the array and the call stack.
+
+### Q49. Check whether two vertices are connected
+
+**Problem.** Read an undirected graph, then `Q`, then $Q$ pairs. For each pair print `Connected` or `Not connected`.
+
+**Output format:** one line per pair.
+
+**Example input (G3):**
+
+```text input
+8 6
+0 1
+0 2
+1 2
+3 4
+5 6
+6 7
+3
+0 2
+0 4
+5 7
+```
+
+**Example output:**
+
+```text output
+Connected
+Not connected
+Connected
+```
+
+```cpp
+#include <iostream>
+#include <vector>
+using namespace std;
+
+void mark(int u, int id, const vector<vector<int>>& adj, vector<int>& component) {
+    component[u] = id;
+    for (int x : adj[u]) {
+        if (component[x] == -1) {
+            mark(x, id, adj, component);
+        }
+    }
+}
+
+int main() {
+    int v, e;
+    cin >> v >> e;
+    vector<vector<int>> adj(v);
+    for (int i = 0; i < e; ++i) {
+        int a, b;
+        cin >> a >> b;
+        adj[a].push_back(b);
+        adj[b].push_back(a);
+    }
+    vector<int> component(v, -1);
+    int id = 0;
+    for (int u = 0; u < v; ++u) {
+        if (component[u] == -1) {
+            mark(u, id++, adj, component);
+        }
+    }
+    int q;
+    cin >> q;
+    while (q--) {
+        int a, b;
+        cin >> a >> b;
+        cout << (component[a] == component[b] ? "Connected" : "Not connected") << '\n';
+    }
+}
+```
+
+**Explanation.** "Connected" means a path exists, not that a direct edge exists. The program labels components once, then each query compares two labels.
+
+**Complexity.** Labelling takes $O(V + E)$ and each query takes $O(1)$. Running a fresh DFS per query would cost $O(V + E)$ each time.
+
+### Q50. Find a path between two vertices
+
+**Problem.** Read an undirected graph and two vertices `s` and `t`. Print any path from `s` to `t` using DFS, or `No path`.
+
+**Output format:** one line with the vertices joined by ` -> `.
+
+**Example input:**
+
+```text input
+6 7
+0 1
+0 3
+1 2
+1 4
+2 4
+3 4
+4 5
+0 5
+```
+
+**Example output:**
+
+```text output
+0 -> 1 -> 2 -> 4 -> 5
+```
+
+```cpp
+#include <iostream>
+#include <vector>
+using namespace std;
+
+bool findPath(int u, int target, const vector<vector<int>>& adj,
+              vector<bool>& visited, vector<int>& path) {
+    visited[u] = true;
+    path.push_back(u);
+    if (u == target) {
+        return true;
+    }
+    for (int x : adj[u]) {
+        if (!visited[x] && findPath(x, target, adj, visited, path)) {
+            return true;
+        }
+    }
+    path.pop_back(); // dead end: remove u from the path
+    return false;
+}
+
+int main() {
+    int v, e;
+    cin >> v >> e;
+    vector<vector<int>> adj(v);
+    for (int i = 0; i < e; ++i) {
+        int a, b;
+        cin >> a >> b;
+        adj[a].push_back(b);
+        adj[b].push_back(a);
+    }
+    int s, t;
+    cin >> s >> t;
+    vector<bool> visited(v, false);
+    vector<int> path;
+    if (!findPath(s, t, adj, visited, path)) {
+        cout << "No path\n";
+        return 0;
+    }
+    for (size_t i = 0; i < path.size(); ++i) {
+        cout << (i == 0 ? "" : " -> ") << path[i];
+    }
+    cout << '\n';
+}
+```
+
+**Explanation.** `path` holds the current DFS branch. A dead end removes its vertex with `pop_back`. The result has 4 edges although a 3-edge path exists, because DFS does not look for the shortest path. Q53 does.
+
+**Complexity.** Time $O(V + E)$, space $O(V)$.
+
+### Q51. Count and print connected components
+
+**Problem.** Read an undirected graph. Print each component on its own line, then the total.
+
+**Output format:** `Component i: vertices` lines, then `Total: k`.
+
+**Example input (G3):**
+
+```text input
+8 6
+0 1
+0 2
+1 2
+3 4
+5 6
+6 7
+```
+
+**Example output:**
+
+```text output
+Component 1: 0 1 2
+Component 2: 3 4
+Component 3: 5 6 7
+Total: 3
+```
+
+```cpp
+#include <iostream>
+#include <queue>
+#include <vector>
+using namespace std;
+
+int main() {
+    int v, e;
+    cin >> v >> e;
+    vector<vector<int>> adj(v);
+    for (int i = 0; i < e; ++i) {
+        int a, b;
+        cin >> a >> b;
+        adj[a].push_back(b);
+        adj[b].push_back(a);
+    }
+
+    vector<bool> visited(v, false);
+    int total = 0;
+    for (int s = 0; s < v; ++s) {
+        if (visited[s]) {
+            continue;
+        }
+        cout << "Component " << ++total << ':';
+        queue<int> q;
+        visited[s] = true;
+        q.push(s);
+        while (!q.empty()) {
+            int u = q.front();
+            q.pop();
+            cout << ' ' << u;
+            for (int x : adj[u]) {
+                if (!visited[x]) {
+                    visited[x] = true;
+                    q.push(x);
+                }
+            }
+        }
+        cout << '\n';
+    }
+    cout << "Total: " << total << '\n';
+}
+```
+
+**Explanation.** The outer `for` loop finds a new start vertex for each component. This version uses BFS; DFS gives the same groups, possibly in a different order inside each line.
+
+**Complexity.** Time $O(V + E)$, space $O(V)$.
+
+### Q52. Detect a cycle in an undirected graph
+
+**Problem.** Read a simple undirected graph and print `Cycle found` or `No cycle`.
+
+**Output format:** one line.
+
+**Example input (a tree with 5 vertices):**
+
+```text input
+5 4
+0 1
+0 2
+1 3
+1 4
+```
+
+**Example output:**
+
+```text output
+No cycle
+```
+
+```cpp
+#include <iostream>
+#include <vector>
+using namespace std;
+
+bool dfs(int u, int parent, const vector<vector<int>>& adj, vector<bool>& visited) {
+    visited[u] = true;
+    for (int x : adj[u]) {
+        if (!visited[x]) {
+            if (dfs(x, u, adj, visited)) {
+                return true;
+            }
+        } else if (x != parent) {
+            return true; // visited, and not where we came from
+        }
+    }
+    return false;
+}
+
+int main() {
+    int v, e;
+    cin >> v >> e;
+    vector<vector<int>> adj(v);
+    for (int i = 0; i < e; ++i) {
+        int a, b;
+        cin >> a >> b;
+        adj[a].push_back(b);
+        adj[b].push_back(a);
+    }
+    vector<bool> visited(v, false);
+    bool cycle = false;
+    for (int s = 0; s < v && !cycle; ++s) {
+        if (!visited[s]) {
+            cycle = dfs(s, -1, adj, visited);
+        }
+    }
+    cout << (cycle ? "Cycle found" : "No cycle") << '\n';
+}
+```
+
+**Explanation.** Add the edge `3 4` to the sample and the answer becomes `Cycle found`. This program is for undirected graphs only. For a directed graph use the three-colour version from [graph interview question 12](/posts/graph-interview-questions/#12-detect-a-cycle-in-a-directed-graph).
+
+**Complexity.** At most $O(V + E)$ time and $O(V)$ space beyond the graph.
+
+### Q53. Find the shortest path in an unweighted graph
+
+**Problem.** Read an undirected graph and two vertices `s` and `t`. Print the length of the shortest path and the path, or `No path`.
+
+**Output format:** `Length: d` and `Path: ...`.
+
+**Example input:**
+
+```text input
+6 7
+0 1
+0 3
+1 2
+1 4
+2 4
+3 4
+4 5
+0 5
+```
+
+**Example output:**
+
+```text output
+Length: 3
+Path: 0 1 4 5
+```
+
+```cpp
+#include <iostream>
+#include <queue>
+#include <stack>
+#include <vector>
+using namespace std;
+
+int main() {
+    int v, e;
+    cin >> v >> e;
+    vector<vector<int>> adj(v);
+    for (int i = 0; i < e; ++i) {
+        int a, b;
+        cin >> a >> b;
+        adj[a].push_back(b);
+        adj[b].push_back(a);
+    }
+    int s, t;
+    cin >> s >> t;
+
+    vector<int> dist(v, -1), parent(v, -1);
+    queue<int> q;
+    dist[s] = 0;
+    q.push(s);
+    while (!q.empty()) {
+        int u = q.front();
+        q.pop();
+        for (int x : adj[u]) {
+            if (dist[x] == -1) {
+                dist[x] = dist[u] + 1;
+                parent[x] = u; // remember how we reached x
+                q.push(x);
+            }
+        }
+    }
+
+    if (dist[t] == -1) {
+        cout << "No path\n";
+        return 0;
+    }
+    stack<int> path; // reverses the parent chain
+    for (int x = t; x != -1; x = parent[x]) {
+        path.push(x);
+    }
+    cout << "Length: " << dist[t] << "\nPath:";
+    while (!path.empty()) {
+        cout << ' ' << path.top();
+        path.pop();
+    }
+    cout << '\n';
+}
+```
+
+**Explanation.** BFS sets `dist[x]` once, when it first discovers `x`, and that value is the minimum. The parent links run from `t` to `s`, so a [stack](/posts/understanding-stack-in-cpp/) prints them in the right order.
+
+**Complexity.** Time $O(V + E)$, space $O(V)$.
+
+### Q54. Perform topological sorting
+
+**Problem.** Read a directed graph. Print a topological order, or `Cycle exists` if there is none. When several vertices are ready, take them in queue order.
+
+**Output format:** one line.
+
+**Example input (G2):**
+
+```text input
+6 7
+0 2
+0 5
+1 2
+2 3
+4 0
+4 1
+5 3
+```
+
+**Example output:**
+
+```text output
+4 0 1 5 2 3
+```
+
+```cpp
+#include <iostream>
+#include <queue>
+#include <vector>
+using namespace std;
+
+int main() {
+    int v, e;
+    cin >> v >> e;
+    vector<vector<int>> adj(v);
+    vector<int> indegree(v, 0);
+    for (int i = 0; i < e; ++i) {
+        int a, b;
+        cin >> a >> b;
+        adj[a].push_back(b); // directed: one list only
+        ++indegree[b];
+    }
+
+    queue<int> q;
+    for (int u = 0; u < v; ++u) {
+        if (indegree[u] == 0) {
+            q.push(u);
+        }
+    }
+    vector<int> order;
+    while (!q.empty()) {
+        int u = q.front();
+        q.pop();
+        order.push_back(u);
+        for (int x : adj[u]) {
+            if (--indegree[x] == 0) {
+                q.push(x);
+            }
+        }
+    }
+
+    if (order.size() < adj.size()) {
+        cout << "Cycle exists\n";
+        return 0;
+    }
+    for (int u : order) {
+        cout << u << ' ';
+    }
+    cout << '\n';
+}
+```
+
+**Explanation.** 4 0 1 5 2 3 is E A B F C D, the answer from Q41. Vertices on a cycle never reach in-degree 0, so they never enter the queue and the order stays short.
+
+**Complexity.** Time $O(V + E)$, space $O(V)$ beyond the graph.
+
+---
+
+## Graph Viva Questions and Answers
+
+Keep a viva answer to one or two sentences, then stop.
+
+### Definitions and properties
+
+**Q55. Why is a graph called a non-linear data structure?** A vertex can have many neighbours, so there is no single next element.
+
+**Q56. Is every tree a graph?** Yes. A tree is a connected graph without cycles.
+
+**Q57. Is every graph a tree?** No. A graph can have cycles or be disconnected.
+
+**Q58. How many edges does a tree with 20 vertices have?** 19.
+
+**Q59. What is the degree of an isolated vertex?** 0.
+
+**Q60. What is a pendant vertex?** A vertex of degree 1, such as F in G1.
+
+**Q61. How many edges are in $K_{10}$?** $10 \times 9 / 2 = 45$.
+
+**Q62. What is a regular graph?** A graph in which every vertex has the same degree.
+
+**Q63. How many edges must a connected graph with $n$ vertices have at least?** $n - 1$.
+
+**Q64. Is a tree bipartite?** Yes. It has no cycles, so it has no odd cycle. Colour its levels alternately.
+
+**Q65. What is a weakly connected digraph?** A directed graph that becomes connected if you ignore the directions.
+
+### Representation
+
+**Q66. When do you prefer an adjacency matrix?** When the graph is dense or you check single edges often.
+
+**Q67. Why is the matrix of an undirected graph symmetric?** The edge u–v is also v–u, so $M[u][v] = M[v][u]$.
+
+**Q68. How do you find the out-degree from a matrix?** Count the ones in the row of the vertex. A column gives the in-degree.
+
+**Q69. How many entries does the adjacency list of an undirected graph hold?** $2E$, because each edge is stored twice.
+
+**Q70. How do you store a weighted graph in C++?** With `vector<vector<pair<int, int>>>`, holding the neighbour and the weight.
+
+### Traversal
+
+**Q71. Which data structure does BFS use, and why?** A queue, because the vertex discovered first must be processed first.
+
+**Q72. Which data structure does DFS use?** A stack. In recursive DFS it is the function call stack.
+
+**Q73. Why do we need a visited array?** A cycle would otherwise make the traversal repeat vertices forever.
+
+**Q74. Is the BFS order of a graph unique?** No. It depends on the start vertex and the order of neighbours.
+
+**Q75. What is the time complexity of BFS and DFS?** $O(V + E)$ with an adjacency list and $O(V^2)$ with a matrix.
+
+**Q76. What happens if you run BFS once on a disconnected graph?** It visits only the component of the start vertex.
+
+**Q77. What is a back edge?** An edge from a vertex to one of its ancestors in the DFS tree. It proves a cycle.
+
+### Algorithms
+
+**Q78. Can DFS find a shortest path?** Not reliably. It returns the first path it finds, which may be longer.
+
+**Q79. Why does Dijkstra fail with negative edges?** It marks a vertex as final too early, and a negative edge could still reduce its distance.
+
+**Q80. Which algorithm handles negative weights?** Bellman-Ford, in $O(V \cdot E)$ time. It also detects negative cycles.
+
+**Q81. Is Dijkstra greedy or dynamic programming?** Greedy: it always finalises the closest unfinished vertex. Floyd-Warshall is dynamic programming.
+
+**Q82. Can a graph have more than one minimum spanning tree?** Yes, if some weights are equal. If all weights are distinct, the MST is unique.
+
+**Q83. How does Kruskal's algorithm avoid cycles?** It uses a disjoint set. If both ends of an edge have the same root, it rejects the edge.
+
+**Q84. Can you topologically sort a graph with a cycle?** No. Each vertex on the cycle would have to come before itself.
+
+---
+
+## Common Exam Mistakes
+
+**In calculations**
+
+1. Counting an edge once in a degree sum. For undirected graphs the total must be $2E$.
+2. Filling both cells for a directed edge in an adjacency matrix.
+3. Mixing up rows and columns. The row is the start of the edge and the column is the end.
+4. Giving $n(n-1)$ edges for an undirected complete graph. Divide by 2.
+
+**In dry runs**
+
+5. Marking a vertex when it leaves the BFS queue, so it appears in the queue twice.
+6. Changing the neighbour order in the middle of a trace.
+7. Moving from D to F after a dead end in DFS without showing the return to E.
+8. Stopping after one component when the question asks for the whole graph.
+9. Forgetting to update a smaller distance in Dijkstra's table.
+10. Adding a rejected edge to an MST because it has a low weight.
+
+**In programs**
+
+11. Passing `visited` by value to a recursive function.
+12. Using vertices 1 to $V$ with arrays of size $V$.
+13. Forgetting the second `push_back` for undirected graphs.
+14. Using the parent rule for a directed graph.
+15. Writing `priority_queue<pair<int,int>>` for Dijkstra without `greater`, which gives the largest distance first.
+
+**How to write the answer.** Redraw the graph, state the start vertex and neighbour order, draw the table, write the final order on its own line, and end with the complexity and one reason for it.
+
+## Frequently Asked Questions
+
+### Which graph topics are most important for a DSA exam?
+
+Prepare representation, BFS, DFS and their comparison first, since most other algorithms depend on them. Then study cycle detection, topological sorting, Dijkstra and minimum spanning trees. Check your syllabus for Bellman-Ford and Floyd-Warshall, which some courses place in a separate Algorithms course.
+
+### How do I get full marks in a BFS or DFS tracing question?
+
+Write the neighbour order, draw a table with one row per step, show the queue or stack after each step, and write the final order separately. Check that each vertex appears once and that every consecutive BFS level is complete.
+
+### Which graph programs should I practise for a CSE lab exam?
+
+Practise the adjacency list, BFS, DFS, connected components, cycle detection and shortest path (Q44, Q47, Q48 and Q51 to Q53). They share the same input code, so once you can write that part from memory you only change the algorithm.
+
+### Should I use an adjacency matrix or an adjacency list in a lab exam?
+
+Use the one the question names. If it names none, use an adjacency list with `vector<vector<int>>`: it is shorter for traversals and works for larger inputs.
+
+### Are these graph questions suitable for universities in Bangladesh?
+
+Yes. The question types here (definitions, broad questions, tracing, C++ lab programs and viva) match common undergraduate CSE assessment formats in Bangladesh. Marks and topic coverage differ between universities, so compare them with your course outline and past papers.
+
+## Conclusion and Further Learning
+
+For a written paper, learn the definitions, then redraw and trace G1 to G4 until you can do it without the tables. For the lab, write the adjacency list input, BFS and DFS from memory. For the viva, answer the 30 questions aloud.
+
+1. **Go deeper with code:** [Graph Interview Questions in C++](/posts/graph-interview-questions/) solves 26 problems, including Dijkstra, Kruskal, Prim, bridges and strongly connected components.
+2. Revise traversal in [What Are DFS and BFS?](/posts/what-is-dfs-and-bfs/) and [DFS vs BFS](/posts/dfs-vs-bfs/).
+3. Prepare the related chapters: [tree questions for university exams](/posts/tree-questions-university-exams-bangladesh/) and [BST questions for university exams](/posts/bst-questions-university-exams-bangladesh/).
+4. Learn the priority queue behind Dijkstra and Prim in [Heap Data Structure](/posts/heap-data-structure/).
+
+The whole series is on the [Trees & Graphs topic hub](/topics/trees-graphs/).
