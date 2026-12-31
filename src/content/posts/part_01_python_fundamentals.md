@@ -8,7 +8,7 @@ tags:
   - python
   - programming
   - fundamentals
-description: "A comprehensive guide to Python fundamentals covering architecture, CPython execution model, syntax rules, variables, memory mechanics, data types, operators, and error diagnosis."
+description: "Learn Python fundamentals: how CPython runs your code, syntax rules, variables and memory, data types, operators, and how to diagnose errors."
 ---
 
 # Part 1 — Python Fundamentals

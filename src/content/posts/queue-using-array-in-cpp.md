@@ -1,5 +1,6 @@
 ---
 title: "Queue Implementation Using Array in C++: Linear & Circular Queue Guide"
+seoTitle: "Queue Using Array in C++: Linear and Circular Queue"
 author: "Shafin Chowdhury"
 pubDatetime: 2026-11-13T11:00:00+06:00
 featured: false
@@ -10,7 +11,7 @@ tags:
   - queue
   - arrays
   - beginners
-description: "Learn how to implement a Queue from scratch using a fixed-size array in C++. Master front and rear index management, enqueue and dequeue operations, Queue Overflow and Underflow, visual dry runs, linear Queue limitations, and Circular Queue improvements."
+description: "Implement a queue using an array in C++: front and rear indexes, enqueue and dequeue, overflow and underflow, dry runs, and the circular queue fix."
 ---
 
 In [Step 1: Understanding Queue in C++](/posts/understanding-queue-in-cpp/), we learned how `std::queue` manages FIFO operations behind the scenes. Now it is time to open the hood and build a **Queue from scratch using a fixed-size C++ array**.

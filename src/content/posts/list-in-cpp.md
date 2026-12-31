@@ -1,5 +1,6 @@
 ---
 title: "Mastering std::list in Modern C++: From Architecture to Production-Ready Code"
+seoTitle: "std::list in C++: Add, Find, Update and Delete Items"
 author: "Shafin Chowdhury"
 pubDatetime: 2026-06-19T10:11:00+06:00
 featured: true
@@ -10,7 +11,7 @@ tags:
   - cpp
   - memory-handaling
   - memory-with-no-limitation
-description: "This guide explains how std::list works like a chain of nodes linked together in memory. It uses simple steps and clear code examples to show how to add, find, update, and delete items using modern C++ features. Lastly, it shares easy tips on when to use this container and how to avoid mistakes that slow down your program."
+description: "Learn std::list in C++: how its linked nodes work, how to add, find, update and delete items, and when to choose it over other containers."
 ---
 
 # Mastering `std::list` in Modern C++

@@ -1,5 +1,6 @@
 ---
 title: "Queue Implementation Using Vector in C++: Operations & O(n) Erase Analysis"
+seoTitle: "Queue Using Vector in C++: Operations and O(n) Erase"
 author: "Shafin Chowdhury"
 pubDatetime: 2026-11-13T12:00:00+06:00
 featured: false
@@ -10,7 +11,7 @@ tags:
   - queue
   - vector
   - stl
-description: "Learn how to implement a Queue using std::vector in C++. Build a custom Queue class with push_back(), erase(), and front(), understand why vector.erase(vector.begin()) takes O(n) time, and learn O(1) alternative strategies."
+description: "Implement a queue using std::vector in C++ with push_back(), front() and erase(). See why erasing the first item is O(n), and the O(1) alternatives."
 ---
 
 When we built a [Stack using `std::vector`](/posts/stack-using-vector-in-cpp/), `vector` was a perfect match because both `push_back()` and `pop_back()` operate at the **back** of the vector in $O(1)$ time.

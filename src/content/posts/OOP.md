@@ -1,5 +1,6 @@
 ---
 title: "Part 1: Object-Oriented Programming in Java: A Complete Story for Students"
+seoTitle: "Object-Oriented Programming in Java: Part 1 for Students"
 author: "Shafin Chowdhury"
 pubDatetime: 2026-06-18T09:19:00Z
 featured: true

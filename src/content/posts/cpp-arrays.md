@@ -1,5 +1,6 @@
 ---
 title: "Arrays in C++: Memory Layout, Indexing, and Modern Alternatives"
+seoTitle: "Arrays in C++: Memory Layout, Indexing and std::array"
 author: "Shafin Chowdhury"
 pubDatetime: 2026-08-07T10:00:00+06:00
 featured: false

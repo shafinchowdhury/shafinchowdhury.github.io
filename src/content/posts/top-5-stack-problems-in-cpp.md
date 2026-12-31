@@ -1,5 +1,6 @@
 ---
 title: "Top 5 Famous Stack Problems in Competitive Programming (With C++ Solutions)"
+seoTitle: "Top 5 Stack Problems With C++ Solutions"
 author: "Shafin Chowdhury"
 pubDatetime: 2026-10-30T14:00:00+06:00
 featured: true
@@ -11,7 +12,7 @@ tags:
   - competitive-programming
   - algorithms
   - leetcode
-description: "Master the 5 most famous Stack problems in competitive programming and coding interviews: Valid Parentheses, Min Stack, Next Greater Element, Daily Temperatures, and Largest Rectangle in Histogram—complete with C++ code, dry runs, and monotonic stack diagrams."
+description: "Solve 5 classic stack problems in C++: valid parentheses, min stack, next greater element, daily temperatures and largest rectangle, with dry runs."
 ---
 
 Understanding how a [Stack works](/posts/understanding-stack-in-cpp/) and how to build one using a [Vector](/posts/stack-using-vector-in-cpp/), [Array](/posts/stack-using-array-in-cpp/), or [Linked List](/posts/stack-using-linked-list-in-cpp/) gives you the foundation. However, in competitive programming and technical interviews, the real challenge is **recognizing when a problem is secretly a Stack problem**—and knowing how to use techniques like **Monotonic Stacks** to turn a slow $O(n^2)$ brute-force loop into a fast $O(n)$ solution.

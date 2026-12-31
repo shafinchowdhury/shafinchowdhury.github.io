@@ -1,5 +1,6 @@
 ---
 title: "Loops in C++: for, while, do-while, and Range-Based Iteration"
+seoTitle: "Loops in C++: for, while, do-while and Range-Based for"
 author: "Shafin Chowdhury"
 pubDatetime: 2026-08-05T10:00:00+06:00
 featured: false
@@ -8,7 +9,7 @@ tags:
   - cpp
   - fundamentals
   - programming
-description: "Master iteration in C++. Learn for loops, while loops, do-while loops, range-based for loops, loop control with break and continue, and how to avoid infinite loops."
+description: "Learn loops in C++: for, while, do-while and range-based for loops, loop control with break and continue, and how to avoid infinite loops."
 ---
 
 Computers excel at performing repetitive operations with blazing speed and absolute precision. Whether you are summing a million numbers, parsing rows of telemetry data, rendering frames in a game loop, or searching through a database, you need a mechanism to execute code repeatedly.

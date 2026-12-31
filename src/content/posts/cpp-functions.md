@@ -1,5 +1,6 @@
 ---
 title: "Functions in C++: Declaration, Scope, Overloading, and Parameters"
+seoTitle: "Functions in C++: Declaration, Overloading and Parameters"
 author: "Shafin Chowdhury"
 pubDatetime: 2026-08-06T10:00:00+06:00
 featured: false

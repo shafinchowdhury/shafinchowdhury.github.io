@@ -8,7 +8,7 @@ draft: false
 tags:
   - palindrome
   - algorithm
-description: "A student-friendly guide to writing highly efficient palindrome functions in C++. Move from slow string conversions to a raw arithmetic method that speeds up your code by 200%."
+description: "Write a faster palindrome function in C++: move from slow string conversion to a pure arithmetic method, explained step by step for students."
 ---
 
 # The Secret to Lightning-Fast Code: Overcoming the Palindrome Trap

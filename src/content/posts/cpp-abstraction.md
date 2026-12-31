@@ -10,7 +10,7 @@ tags:
   - abstraction
   - abstract-classes
   - interfaces
-description: "Master abstraction in C++. Learn how pure virtual functions and abstract classes decouple interfaces from implementations using a complete payment gateway system."
+description: "Learn abstraction in C++: how abstract classes and pure virtual functions separate interface from implementation, with a complete payment gateway example."
 ---
 
 In our previous article on [polymorphism](/posts/cpp-polymorphism/), we learned how virtual functions allow a base pointer to dynamically execute derived behaviors. However, in many architectural designs, the base class itself should never be instantiated.

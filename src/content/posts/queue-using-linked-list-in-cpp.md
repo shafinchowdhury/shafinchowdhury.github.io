@@ -1,5 +1,6 @@
 ---
 title: "Queue Implementation Using Linked List in C++: Dynamic Pointers Guide"
+seoTitle: "Queue Using Linked List in C++: Enqueue and Dequeue"
 author: "Shafin Chowdhury"
 pubDatetime: 2026-11-13T13:00:00+06:00
 featured: false
@@ -11,7 +12,7 @@ tags:
   - linked-list
   - pointers
   - dynamic-memory
-description: "Learn how to implement a Queue using a singly linked list in C++. Master Node structs, front and rear pointers, dynamic memory allocation with new and delete, empty queue edge cases, destructor cleanup, visual pointer diagrams, and Array vs Linked List trade-offs."
+description: "Implement a queue using a linked list in C++: front and rear pointers, enqueue, dequeue, empty-queue edge cases, destructor cleanup and diagrams."
 ---
 
 In our previous guides, we saw that a [fixed-size Array Queue](/posts/queue-using-array-in-cpp/) has a hard capacity limit (`MAX_SIZE`), while a naive [`std::vector` Queue](/posts/queue-using-vector-in-cpp/) takes $O(n)$ time to erase from the front.
