@@ -10,7 +10,7 @@ tags:
   - inheritance
   - base-class
   - derived-class
-description: "Learn C++ inheritance from the ground up. Understand base and derived classes, access behavior under public inheritance, constructor call order, and the is-a relationship."
+description: "Learn C++ inheritance from the ground up: base and derived classes, access under public inheritance, constructor call order and the is-a relationship."
 ---
 
 In our previous article on [encapsulation](/posts/cpp-encapsulation/), we learned how to design robust, self-contained classes that protect their internal state. However, in real-world systems, entities rarely exist in complete isolation.

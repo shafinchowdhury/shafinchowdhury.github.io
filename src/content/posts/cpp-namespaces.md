@@ -1,5 +1,6 @@
 ---
 title: "Namespaces in C++: Scope Resolution, Name Collisions, and Best Practices"
+seoTitle: "Namespaces in C++: Scope Resolution and Best Practices"
 author: "Shafin Chowdhury"
 pubDatetime: 2026-10-29T22:20:00+06:00
 featured: false
@@ -9,7 +10,7 @@ tags:
   - fundamentals
   - architecture
   - programming
-description: "Understand namespaces in C++ the easy way. Learn how to prevent name collisions, use the scope resolution operator (::), navigate nested and anonymous namespaces, and why 'using namespace std;' is dangerous in headers."
+description: "Learn namespaces in C++: prevent name collisions, use the scope resolution operator (::), and see why 'using namespace std;' is dangerous in headers."
 ---
 
 Imagine you have a file on your computer named `notes.txt` on your desktop. If you try to save another file named `notes.txt` directly to your desktop, your operating system stops you with an error: _"A file with this name already exists."_

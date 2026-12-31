@@ -1,5 +1,5 @@
 ---
-title: "C++ Variables and Data Types:"
+title: "C++ Variables and Data Types Explained With Examples"
 author: "Shafin Chowdhury"
 pubDatetime: 2026-08-01T10:00:00+06:00
 featured: false
@@ -8,7 +8,7 @@ tags:
   - cpp
   - fundamentals
   - programming
-description: "Master variables and fundamental data types in modern C++. Understand memory representation, primitive types, modifiers, type casting with static_cast, and scope rules."
+description: "Learn C++ variables and data types: how they are stored in memory, primitive types, modifiers, type casting with static_cast, and scope rules."
 ---
 
 Every computer program operates by manipulating data stored in computer memory. Whether you are computing player scores in a video game, processing sensor readings on a microcontroller, or running numerical simulations, you need a safe and predictable way to store, name, and retrieve information.

@@ -10,7 +10,7 @@ tags:
   - polymorphism
   - virtual-functions
   - dynamic-dispatch
-description: "Master polymorphism in modern C++. Understand compile-time vs runtime polymorphism, virtual functions, dynamic dispatch, the override specifier, and virtual destructors."
+description: "Learn polymorphism in C++: compile-time vs runtime polymorphism, virtual functions, dynamic dispatch, the override specifier and virtual destructors."
 ---
 
 In our previous article on [inheritance](/posts/cpp-inheritance/), we learned how derived classes acquire state and behavior from a base class. But inheritance only unlocks its true architectural potential when paired with **polymorphism**.

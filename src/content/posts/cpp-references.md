@@ -1,5 +1,6 @@
 ---
 title: "References in C++: Aliases, Memory Mechanics, and Pointers Compared"
+seoTitle: "References in C++: Aliases, const and Pointers Compared"
 author: "Shafin Chowdhury"
 pubDatetime: 2026-08-10T10:00:00+06:00
 featured: false

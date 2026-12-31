@@ -9,7 +9,7 @@ tags:
   - programming
   - fundamentals
   - data-structures
-description: "A comprehensive guide to Python control flow and core data structures covering branching conditionals, loops, lists, tuples, sets, dictionaries, comprehensions, and Big-O performance."
+description: "Learn Python control flow and data structures: conditionals, loops, lists, tuples, sets, dictionaries, comprehensions and Big-O performance."
 ---
 
 # Part 2 — Control Flow and Core Data Structures

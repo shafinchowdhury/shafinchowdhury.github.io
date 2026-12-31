@@ -10,7 +10,7 @@ tags:
   - stack
   - vector
   - stl
-description: "Learn how to implement a Stack using std::vector in C++. Includes visual diagrams, step-by-step explanations of push_back, pop_back, and back, a complete C++ class implementation, and complexity analysis."
+description: "Implement a stack using std::vector in C++: push_back, pop_back and back explained step by step, with diagrams, a full class and complexity analysis."
 ---
 
 In this tutorial, you will learn how a C++ `vector` works under the hood, why its back end maps naturally to the **Top** of a Stack, and how to write a complete, reusable `Stack` class using `vector`.

@@ -1,5 +1,6 @@
 ---
 title: "C++ Operators: Arithmetic, Logical, Bitwise, and Precedence Explained"
+seoTitle: "C++ Operators: Arithmetic, Logical, Bitwise and Precedence"
 author: "Shafin Chowdhury"
 pubDatetime: 2026-08-03T10:00:00+06:00
 featured: false
@@ -8,7 +9,7 @@ tags:
   - cpp
   - fundamentals
   - programming
-description: "A comprehensive guide to C++ operators. Understand arithmetic, assignment, relational, logical, bitwise, and ternary operators, along with precedence and short-circuit evaluation."
+description: "A guide to C++ operators: arithmetic, assignment, relational, logical, bitwise and ternary, plus operator precedence and short-circuit evaluation."
 ---
 
 Once you know how to declare variables and read input, you need to perform calculations, evaluate decisions, and manipulate data. In C++, these operations are performed using **operators**.

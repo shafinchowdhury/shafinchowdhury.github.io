@@ -1,5 +1,6 @@
 ---
 title: "Stack Using Linked List in C++: Dynamic Node & Pointer Implementation"
+seoTitle: "Stack Using Linked List in C++: Push, Pop and Top"
 author: "Shafin Chowdhury"
 pubDatetime: 2026-10-30T13:00:00+06:00
 featured: false
@@ -11,7 +12,7 @@ tags:
   - linked-list
   - pointers
   - dynamic-memory
-description: "Learn how to implement a Stack using a singly linked list in C++ from scratch. Understand Node structs, the top pointer, dynamic memory allocation with new and delete, destructor cleanup, visual pointer diagrams, and array vs linked list trade-offs."
+description: "Implement a stack using a linked list in C++: Node structs, the top pointer, new and delete, destructor cleanup, diagrams, and array vs linked list."
 ---
 
 In our previous tutorial on [Stack Using Array in C++](/posts/stack-using-array-in-cpp/), we saw that a fixed-size array has a major limitation: you must guess its maximum capacity in advance. Choose too small, and your program hits **Stack Overflow**; choose too large, and you waste memory.

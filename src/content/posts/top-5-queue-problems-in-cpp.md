@@ -1,5 +1,6 @@
 ---
 title: "Top 5 Famous Queue Problems in Competitive Programming (With C++ Solutions)"
+seoTitle: "Top 5 Queue Problems With C++ Solutions"
 author: "Shafin Chowdhury"
 pubDatetime: 2026-11-13T14:00:00+06:00
 featured: true
@@ -12,7 +13,7 @@ tags:
   - algorithms
   - bfs
   - leetcode
-description: "Master the 5 most famous Queue and Deque problems in competitive programming and coding interviews: Implement Queue Using Stacks, Number of Recent Calls, Binary Tree Level Order Traversal, Rotten Oranges (BFS), and Sliding Window Maximum (Monotonic Deque)—complete with C++ code and dry runs."
+description: "Solve 5 classic queue problems in C++: queue using stacks, recent calls, level order traversal, rotten oranges and sliding window maximum, with dry runs."
 ---
 
 Understanding [how a Queue works](/posts/understanding-queue-in-cpp/) and how to implement one using an [Array](/posts/queue-using-array-in-cpp/), [Vector](/posts/queue-using-vector-in-cpp/), or [Linked List](/posts/queue-using-linked-list-in-cpp/) gives you the structural foundation. In competitive programming and technical interviews, however, the real skill is recognizing **which algorithmic pattern a Queue unlocks**.

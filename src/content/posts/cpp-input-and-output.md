@@ -1,5 +1,6 @@
 ---
 title: "C++ Input and Output: cin, cout, getline, and Stream Formatting"
+seoTitle: "C++ Input and Output: cin, cout, getline and Formatting"
 author: "Shafin Chowdhury"
 pubDatetime: 2026-08-02T10:00:00+06:00
 featured: false
@@ -8,7 +9,7 @@ tags:
   - cpp
   - fundamentals
   - programming
-description: "A complete guide to standard I/O streams in modern C++. Master cin, cout, cerr, endl vs newline, reading multi-word strings with getline, and formatting with iomanip."
+description: "Learn C++ input and output: cin, cout and cerr, endl vs newline, reading multi-word strings with getline, and formatting numbers with iomanip."
 ---
 
 Programs are rarely useful if they only compute values in isolation. To create interactive software, command-line utilities, or data processing pipelines, your program must be able to display output to the user and read input from the keyboard, terminal, or redirectable streams.

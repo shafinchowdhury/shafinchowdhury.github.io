@@ -10,7 +10,7 @@ tags:
   - queue
   - stl
   - beginners
-description: "Learn the Queue data structure in C++ from scratch. Understand the FIFO (First-In, First-Out) principle, core Queue operations (enqueue, dequeue, front, rear, empty, size), std::queue in C++ STL, real-world examples, and time complexity."
+description: "Learn the queue data structure in C++ from scratch: the FIFO principle, enqueue and dequeue, std::queue in the STL, real examples and time complexity."
 ---
 
 > **Part of the Queue Series:** This article is **Step 1** of our [Queue in C++: Complete Beginner-to-Advanced Guide](/topics/queue/).

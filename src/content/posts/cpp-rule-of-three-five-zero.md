@@ -11,7 +11,7 @@ tags:
   - rule-of-five
   - rule-of-zero
   - modern-cpp
-description: "Master modern C++ resource management. Understand the historical evolution from the Rule of Three to move semantics in the Rule of Five, and why the Rule of Zero is the gold standard."
+description: "Learn the Rule of Three, Five and Zero in C++: when to write copy and move operations yourself, and why the Rule of Zero is the best default."
 ---
 
 In our previous article on [shallow copy vs deep copy](/posts/cpp-shallow-copy-vs-deep-copy/), we saw that whenever a class manages a raw resource on the heap, the compiler's default copying and destruction behavior leads to memory leaks or fatal double-free errors. To fix it, we had to write a custom destructor, copy constructor, and copy assignment operator.

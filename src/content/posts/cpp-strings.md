@@ -1,5 +1,6 @@
 ---
 title: "Strings in C++: std::string vs C-Style Strings and Practical Operations"
+seoTitle: "Strings in C++: std::string vs C-Style Strings"
 author: "Shafin Chowdhury"
 pubDatetime: 2026-08-08T10:00:00+06:00
 featured: false
@@ -8,7 +9,7 @@ tags:
   - cpp
   - fundamentals
   - programming
-description: "Master string manipulation in C++. Compare modern std::string with legacy C-style char arrays, learn concatenation, searching, slicing with substr, and input handling."
+description: "Learn strings in C++: std::string vs C-style char arrays, concatenation, searching, slicing with substr, and reading string input."
 ---
 
 Text processing is everywhere in modern software: parsing JSON payloads, validating user credentials, rendering user interfaces, and formatting command-line logs.

@@ -1,5 +1,6 @@
 ---
 title: "const in C++: Constants, const Pointers, References, and constexpr"
+seoTitle: "const in C++: Pointers, References and constexpr"
 author: "Shafin Chowdhury"
 pubDatetime: 2026-08-12T10:00:00+06:00
 featured: true

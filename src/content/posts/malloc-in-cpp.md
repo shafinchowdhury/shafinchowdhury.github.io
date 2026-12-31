@@ -1,5 +1,6 @@
 ---
 title: "malloc() in C++: Deep Dive, Memory Mechanics, and Modern Alternatives"
+seoTitle: "malloc() in C++: Memory Mechanics and Alternatives"
 author: "Shafin Chowdhury"
 pubDatetime: 2026-10-25T13:45:00+06:00
 featured: true
@@ -11,7 +12,7 @@ tags:
   - malloc
   - dynamic-memory
   - c-vs-cpp
-description: "Master malloc() in C++: understand dynamic memory allocation, heap mechanics, void* casting, object lifetimes, malloc vs new, calloc, realloc, and safe modern alternatives."
+description: "Learn malloc() in C++: heap allocation, void* casting, object lifetimes, malloc vs new, calloc and realloc, and safer modern alternatives."
 ---
 
 In C++, **`malloc()`** (short for _memory allocation_) is a standard library function inherited from C that requests a contiguous block of raw, uninitialized memory of a specified size in bytes from the system at runtime. If the request succeeds, it returns a generic `void*` pointer to the first byte of the allocated storage; if the system cannot satisfy the request, it returns a null pointer (`nullptr`).

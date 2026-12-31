@@ -1,5 +1,6 @@
 ---
 title: "Pointers in C++: Memory Addresses, Dereferencing, and Heap Basics"
+seoTitle: "Pointers in C++: Addresses, Dereferencing and Heap Basics"
 author: "Shafin Chowdhury"
 pubDatetime: 2026-08-09T10:00:00+06:00
 featured: true
@@ -9,7 +10,7 @@ tags:
   - fundamentals
   - memory
   - pointers
-description: "A comprehensive guide to pointers in modern C++. Understand memory addresses, dereferencing, nullptr, pointer arithmetic, dynamic heap allocation, and memory safety."
+description: "Learn pointers in C++: memory addresses, dereferencing, nullptr, pointer arithmetic, dynamic heap allocation and how to stay memory safe."
 ---
 
 Pointers are often considered the defining milestone in a C++ programmer's journey. They give you direct access to computer memory, enabling high-performance data structures, dynamic memory management, low-level hardware control, and seamless interaction with operating system APIs.

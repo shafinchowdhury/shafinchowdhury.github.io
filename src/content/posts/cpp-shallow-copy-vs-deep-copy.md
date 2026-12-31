@@ -10,7 +10,7 @@ tags:
   - memory
   - shallow-copy
   - deep-copy
-description: "Understand the vital difference between shallow copy and deep copy in C++. Learn how pointer copying causes double deletion and how to implement custom deep copying."
+description: "Shallow copy vs deep copy in C++: see how copying a pointer causes double deletion, and how to write a deep copy that fixes it."
 ---
 
 In our previous article on the [C++ copy constructor](/posts/cpp-copy-constructor/), we discovered a major hazard in C++ memory management: when a class owns dynamically allocated memory through raw pointers, the compiler's default copying mechanism can lead to catastrophic application crashes.
