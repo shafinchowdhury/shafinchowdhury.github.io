@@ -1,5 +1,8 @@
 ---
+import { Image } from "astro:assets";
 import { getRelativeLocaleUrl } from "astro:i18n";
+import logo from "@/assets/logo.png";
+import logoDark from "@/assets/logo-dark.png";
 import IconMenuDeep from "@/assets/icons/IconMenuDeep.svg";
 import IconArchive from "@/assets/icons/IconArchive.svg";
 import IconSunHigh from "@/assets/icons/IconSunHigh.svg";
@@ -25,6 +28,11 @@ const pathWithoutTrailingSlash =
     : relativePath;
 
 const currentPath = stripLocale(pathWithoutTrailingSlash, locale);
+
+// Rendered logo widths for h-24, h-20, h-16 and h-11.
+const logoWidths = [145, 290, 435, 580];
+const logoSizes =
+  "(min-width: 1024px) 290px, (min-width: 768px) 242px, (min-width: 640px) 193px, 133px";
 
 const isActive = (path: string) => {
   const currentPathArray = currentPath.split("/").filter(p => p.trim());
@@ -52,18 +60,21 @@ const isActive = (path: string) => {
       class="absolute inset-y-0 start-0 flex items-center transition-opacity hover:opacity-85 sm:static sm:my-auto"
       aria-label={site.title}
     >
-      <img
-        src="/assets/logo.png"
+      {/* Lazy, so the browser skips the logo of the theme that is hidden. */}
+      <Image
+        src={logo}
         alt={site.title}
-        width="1500"
-        height="440"
+        widths={logoWidths}
+        sizes={logoSizes}
+        loading="lazy"
         class="h-11 w-auto object-contain sm:h-16 md:h-20 lg:h-24 dark:hidden"
       />
-      <img
-        src="/assets/logo-dark.png"
+      <Image
+        src={logoDark}
         alt={site.title}
-        width="1500"
-        height="440"
+        widths={logoWidths}
+        sizes={logoSizes}
+        loading="lazy"
         class="hidden h-11 w-auto object-contain sm:h-16 md:h-20 lg:h-24 dark:block"
       />
     </a>

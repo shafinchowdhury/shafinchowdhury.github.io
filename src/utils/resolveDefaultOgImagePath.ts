@@ -1,7 +1,10 @@
 import type { ResolvedAstroPaperConfig } from "@/types/config";
 import { getAssetPath } from "./withBase";
 
-const publicFiles = import.meta.glob("/public/*", { eager: false });
+// `_headers` and similar are Cloudflare config files, which Vite cannot parse as modules.
+const publicFiles = import.meta.glob(["/public/*", "!/public/_*"], {
+  eager: false,
+});
 
 function existsInPublic(filename: string): boolean {
   return `/public/${filename}` in publicFiles;

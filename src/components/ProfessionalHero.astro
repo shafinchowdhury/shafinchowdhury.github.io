@@ -1,10 +1,13 @@
 ---
+import type { ImageMetadata } from "astro";
+import { Image } from "astro:assets";
+
 interface Props {
-  imageUrl?: string;
+  image?: ImageMetadata;
   imageAlt?: string;
 }
 
-const { imageUrl, imageAlt = "Md. Shafin Mahmud Chowdhury" } = Astro.props;
+const { image, imageAlt = "Md. Shafin Mahmud Chowdhury" } = Astro.props;
 ---
 
 <section
@@ -15,14 +18,15 @@ const { imageUrl, imageAlt = "Md. Shafin Mahmud Chowdhury" } = Astro.props;
     <div class="grid gap-12 lg:grid-cols-2 lg:items-center lg:gap-16">
       <!-- Left: Headshot with fade-up and background blend -->
       {
-        imageUrl && (
+        image && (
           <div class="hero-image-wrapper flex justify-center lg:justify-start">
             <div class="hero-image-container group relative">
-              <img
-                src={imageUrl}
+              <Image
+                src={image}
                 alt={imageAlt}
-                width="384"
-                height="384"
+                widths={[288, 384, 576, 768]}
+                sizes="(min-width: 1024px) 384px, (min-width: 640px) 320px, 288px"
+                loading="eager"
                 fetchpriority="high"
                 decoding="async"
                 class="hero-image h-72 w-72 rounded-2xl object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.02] sm:h-80 sm:w-80 lg:h-96 lg:w-96"
